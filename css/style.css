@@ -438,6 +438,36 @@ button.eq-tile { cursor: pointer; }
   .nav a { padding-inline: 5px; font-size: .76rem; }
 }
 
+/* Mind Speed */
+.speed-arena { display: flex; flex-direction: column; gap: 8px; max-width: 620px; margin: 0 auto; min-height: max(520px, calc(100vh - 190px)); min-height: max(520px, calc(100dvh - 190px)); }
+.speed-pad { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 10px; border: 1px solid var(--line); border-radius: 12px; padding: 10px; }
+.speed-pad.flipped { transform: rotate(180deg); }
+.speed-score { display: flex; gap: 12px; justify-content: center; align-items: baseline; flex-wrap: wrap; }
+.speed-locked { color: var(--danger); font-size: .85rem; }
+.speed-question, .speed-middle { text-align: center; }
+.speed-title { font-weight: 700; }
+.speed-text { font-size: 1.9rem; font-weight: 800; line-height: 1.3; }
+.speed-shapes { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; max-width: 320px; margin: 8px auto 0; }
+.speed-shapes span { width: 20px; height: 20px; box-sizing: border-box; }
+.speed-shapes .full { border-radius: 50%; background: var(--text); }
+.speed-shapes .ring { border-radius: 50%; border: 3px solid var(--text); }
+.speed-shapes .target { border-radius: 50%; border: 3px solid var(--text); background: radial-gradient(circle, var(--text) 0 4px, transparent 4.5px); }
+.speed-shapes .square { background: var(--text); }
+.speed-shapes .diamond { background: var(--text); transform: rotate(45deg) scale(.78); }
+.speed-answers { display: flex; gap: 8px; }
+.speed-answer { flex: 1; min-width: 0; height: 72px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255, 255, 255, .08); color: var(--text); font: inherit; font-size: 1.4rem; font-weight: 800; cursor: pointer; touch-action: none; user-select: none; }
+.speed-answer:disabled { opacity: .35; cursor: default; }
+.speed-foot { display: flex; gap: 14px; justify-content: center; font-size: .8rem; color: var(--muted); }
+.speed-foot a { color: var(--muted); }
+
+/* Fünf Spielkarten: am großen Bildschirm drei je Reihe */
+@media (min-width: 981px) { .grid:has(> :nth-child(5):last-child) { grid-template-columns: repeat(3, minmax(0, 340px)); justify-content: center; } }
+@media (max-width: 540px) {
+  .nav .pre { display: none; }
+  .nav a { font-size: .82rem; padding-inline: 8px; }
+  .speed-answer { font-size: 1.2rem; }
+}
+
 /* Auction */
 .item-card {
   text-align: center; padding: 24px; border-radius: 20px; position: relative;
