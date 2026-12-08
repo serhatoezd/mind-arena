@@ -23,7 +23,7 @@ const THOROUGH = { budget: 80000, restarts: 12 };
 const RULES = [
   'Von jeder Farbe gibt es genau 2 Steine. Ein paar liegen schon zu Beginn auf dem Feld (gestrichelter Rand).',
   'Wer beginnt, legt 1 Stein. Danach legt jeder pro Zug 2 Steine in verschiedenen Farben.',
-  'Es muss möglich bleiben, alle Paare gleichzeitig zu verbinden: Wege gehen nur gerade (nicht schräg), dürfen sich nicht berühren oder kreuzen und haben eine Mindestlänge (beide Steine zählen mit).',
+  'Es muss möglich bleiben, alle Paare gleichzeitig zu verbinden: Wege gehen nur gerade (nicht schräg), dürfen nebeneinander laufen, aber kein Feld teilen und haben eine Mindestlänge (beide Steine zählen mit).',
   'Glaubst du, dass das nicht mehr geht, rufe vor deinem Zug „Unmöglich!“.',
   'Dann muss der andere es beweisen und alle Wege mit dem Finger zeichnen, auch für Farben, deren Steine noch fehlen. Schafft er es, bekommt er den Punkt, sonst du.',
   'Liegen alle Steine, muss „Unmöglich!“ gerufen werden. Wer eine Runde verliert, beginnt die nächste. Jede Runde hat eine andere Form.',
