@@ -21,36 +21,38 @@ function ctx() {
   return audio;
 }
 
-function tone(freq, dur = 0.12, { type = 'sine', vol = 0.12, delay = 0, slide = 0 } = {}) {
+// Weiche Töne: nur Sinus, leise, mit sanftem Ein- und Ausklang
+function tone(freq, dur = 0.2, { vol = 0.05, delay = 0 } = {}) {
   if (muted) return;
   const a = ctx();
   if (!a) return;
   const t = a.currentTime + delay;
   const o = a.createOscillator();
   const g = a.createGain();
-  o.type = type;
+  o.type = 'sine';
   o.frequency.setValueAtTime(freq, t);
-  if (slide) o.frequency.exponentialRampToValueAtTime(freq * slide, t + dur);
   g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+  g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.04, dur / 3));
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   o.connect(g).connect(a.destination);
   o.start(t);
   o.stop(t + dur + 0.03);
 }
 
+const chime = (freqs, step = 0.14) => freqs.forEach((f, i) => tone(f, 0.45, { delay: i * step }));
+
 export const sfx = {
-  click: () => tone(720, 0.05, { type: 'square', vol: 0.04 }),
-  select: () => tone(980, 0.08, { type: 'triangle', vol: 0.1 }),
-  tick: () => tone(440, 0.12, { type: 'square', vol: 0.07 }),
-  go: () => tone(880, 0.3, { type: 'square', vol: 0.09, slide: 1.5 }),
-  flip: () => tone(280, 0.14, { type: 'triangle', vol: 0.12, slide: 2.2 }),
-  peg: () => tone(1200, 0.06, { type: 'sine', vol: 0.08 }),
-  coin: () => { tone(988, 0.08, { type: 'square', vol: 0.06 }); tone(1319, 0.22, { type: 'square', vol: 0.06, delay: 0.08 }); },
-  win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.2, { type: 'triangle', vol: 0.13, delay: i * 0.11 })),
-  lose: () => [392, 330, 262].forEach((f, i) => tone(f, 0.28, { type: 'sawtooth', vol: 0.05, delay: i * 0.17 })),
-  jackpot: () => [523, 659, 784, 1047, 1319, 1568, 2093].forEach((f, i) => tone(f, 0.12, { type: 'square', vol: 0.06, delay: i * 0.07 })),
-  curse: () => tone(180, 0.5, { type: 'sawtooth', vol: 0.07, slide: 0.5 }),
+  click: () => tone(392, 0.09, { vol: 0.025 }),
+  select: () => tone(523, 0.14, { vol: 0.045 }),
+  tick: () => tone(330, 0.18, { vol: 0.04 }),
+  go: () => tone(494, 0.35),
+  flip: () => tone(294, 0.16, { vol: 0.04 }),
+  peg: () => tone(587, 0.12, { vol: 0.04 }),
+  coin: () => chime([523, 659], 0.1),
+  win: () => chime([392, 494, 587]),
+  lose: () => chime([330, 262], 0.2),
+  jackpot: () => chime([392, 494, 587]),
+  curse: () => tone(196, 0.45, { vol: 0.045 }),
 };
 
 // Großer 3-2-1-Countdown über der Seite

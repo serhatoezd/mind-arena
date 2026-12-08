@@ -1,38 +1,39 @@
-import { h, render, setupScreen, collectSecrets, gameHeader, scoreboard, endScreen, rank, shuffle, pick, flipCard } from '../common.js';
+import { h, render, setupScreen, collectSecrets, gameHeader, scoreboard, endScreen, rank, shuffle, flipCard } from '../common.js';
 import { countdown, flipAll, sfx, sleep } from '../fx.js';
 
 export const meta = {
-  id: 'poker',
+  id: 'mindpoker',
   icon: '🧠',
   accent: '#ff4fd8',
-  title: 'Gedächtnis-Poker',
+  title: 'Mind Poker',
   players: '2–6 Spieler',
-  tagline: 'Merk dir die Gemeinschaftskarten, bevor sie verschwinden. Dann wähle geheim 2 von 3 Karten für deine beste Hand.',
-  features: ['Merken', 'Geheime Wahl', 'Chips setzen'],
+  tagline: 'Merk dir 24 Karten, bevor sie verschwinden. Dann kommen 3 offene Karten – wähle aus dem Gedächtnis verdeckt 2 dazu.',
+  features: ['Merken', 'Geheime Wahl', 'Punkte sammeln'],
   isNew: true,
 };
 
 const SUITS = ['♠', '♥', '♦', '♣'];
 const RANK_LABEL = { 11: 'B', 12: 'D', 13: 'K', 14: 'A' };
 const HAND_NAMES = ['Höchste Karte', 'Paar', 'Zwei Paare', 'Drilling', 'Straße', 'Flush', 'Full House', 'Vierling', 'Straight Flush'];
-const START_CHIPS = 20;
-const ANTE = 1;
+const GRID_SIZE = 24;
+// Mit welcher Wahrscheinlichkeit sich der Computer eine Karte merkt, je nach Merkzeit
+const BOT_MEMORY = { 60: 0.45, 45: 0.35, 30: 0.25 };
 
 const RULES = [
-  'Jede Runde werden 3 Gemeinschaftskarten aufgedeckt – nur für ein paar Sekunden. Merk sie dir gut!',
-  'Dann werden sie verdeckt. Jeder bekommt geheim 3 eigene Karten und wählt 2 davon aus.',
-  'Deine 2 Karten + die 3 Gemeinschaftskarten ergeben deine Poker-Hand (5 Karten).',
-  `Jeder zahlt ${ANTE} Chip Einsatz und setzt zusätzlich geheim 1–3 Chips – oder passt.`,
-  'Beim Aufdecken gewinnt die beste Hand den ganzen Topf. Bei Gleichstand wird geteilt.',
-  'Passen alle, bleibt der Topf für die nächste Runde liegen. Wer keine Chips mehr hat, scheidet aus.',
+  `Jede Runde liegen ${GRID_SIZE} nummerierte Karten offen – nur für begrenzte Zeit. Merk dir, welche Karte wo liegt!`,
+  'Dann werden sie verdeckt und 3 Gemeinschaftskarten offen hingelegt, die jeder sehen kann.',
+  'Jeder wählt geheim 2 der verdeckten Karten aus dem Gedächtnis. Zwei Spieler dürfen dieselbe Karte wählen.',
+  'Deine 2 Karten + die 3 Gemeinschaftskarten ergeben deine Hand (5 Karten).',
+  'Beim Aufdecken bekommt die beste Hand 1 Punkt. Bei Gleichstand bekommt jeder der Besten 1 Punkt.',
+  'Nach der letzten Runde gewinnt, wer die meisten Punkte hat.',
   `Reihenfolge: ${[...HAND_NAMES].reverse().join(' › ')}.`,
 ];
 
 const OPTIONS = [
-  { id: 'memo', label: 'Merkzeit', default: '5', choices: [
-    { value: '8', label: '8 Sekunden – entspannt' },
-    { value: '5', label: '5 Sekunden – normal' },
-    { value: '3', label: '3 Sekunden – Profi' },
+  { id: 'memo', label: 'Merkzeit', default: '45', choices: [
+    { value: '60', label: '60 Sekunden – entspannt' },
+    { value: '45', label: '45 Sekunden – normal' },
+    { value: '30', label: '30 Sekunden – Profi' },
   ] },
   { id: 'rounds', label: 'Runden', default: '6', choices: [
     { value: '4', label: '4 Runden – kurz' },
@@ -84,12 +85,15 @@ export function compare(a, b) {
   return 0;
 }
 
-const PAIRS = [[0, 1], [0, 2], [1, 2]];
-function bestChoice(own, board) {
+// Beste 2 Plätze aus `places`, passend zu den Gemeinschaftskarten
+function bestChoice(places, grid, board) {
   let best = null;
-  for (const pair of PAIRS) {
-    const score = evaluate([own[pair[0]], own[pair[1]], ...board]);
-    if (!best || compare(score, best.score) > 0) best = { pair, score };
+  for (let a = 0; a < places.length; a++) {
+    for (let b = a + 1; b < places.length; b++) {
+      const pair = [places[a], places[b]];
+      const score = evaluate([grid[pair[0]], grid[pair[1]], ...board]);
+      if (!best || compare(score, best.score) > 0) best = { pair, score };
+    }
   }
   return best;
 }
@@ -103,6 +107,16 @@ function pcard(card, cls = '') {
 }
 const backCard = (cls = '') => h('div', { class: `pcard back ${cls}` }, h('span', { class: 'r' }, '?'));
 
+// Raster der Merk-Karten; mit `onPick` sind die Plätze antippbar
+function memoGrid(s, face, { picked, onPick } = {}) {
+  return h('div', { class: 'memo-grid' }, s.grid.map((c, i) => h(onPick ? 'button' : 'div', {
+    class: 'memo-cell' + (picked?.has(i) ? ' marked' : ''),
+    ...(onPick ? { type: 'button', 'aria-label': `Platz ${i + 1}`, 'aria-pressed': String(picked.has(i)), onclick: () => onPick(i) } : {}),
+  }, face(c, i), h('span', { class: 'nr' }, i + 1))));
+}
+const boardCards = (s) => h('div', { class: 'card-row' }, s.board.map((c) => pcard(c)));
+const places = (pair) => `Platz ${pair[0] + 1} + ${pair[1] + 1}`;
+
 // ---------- Spielablauf ----------
 function play(players, opts) {
   const s = {
@@ -111,189 +125,138 @@ function play(players, opts) {
     memo: Number(opts.memo),
     rounds: Number(opts.rounds),
     round: 1,
-    carry: 0,
-    players: players.map((p) => ({ ...p, chips: START_CHIPS, out: false })),
+    players: players.map((p) => ({ ...p, points: 0 })),
   };
   startRound(s);
 }
 
-const active = (s) => s.players.filter((p) => !p.out);
-
 function startRound(s) {
   const deck = makeDeck();
+  s.grid = deck.splice(0, GRID_SIZE);
   s.board = deck.splice(0, 3);
-  s.players.forEach((p) => {
-    p.cards = p.out ? null : deck.splice(0, 3);
-    if (!p.out) p.chips -= ANTE;
-  });
-  s.pot = s.carry + active(s).length * ANTE;
-  s.carry = 0;
   roundIntro(s);
 }
 
-function standings(s) {
-  return scoreboard(s.players, (p) => (p.out ? 'raus' : `${p.chips} 🪙`), (p) => (p.out ? 'ausgeschieden' : null));
-}
+const pointsLabel = (p) => `${p.points} Pkt.`;
+const standings = (s) => scoreboard(s.players, pointsLabel);
 
 function roundIntro(s) {
   render(
     gameHeader(meta, `Runde ${s.round} von ${s.rounds}`),
     h('div', { class: 'card center' },
-      h('h3', {}, '🧠 Gleich erscheinen die Gemeinschaftskarten'),
-      h('p', { class: 'muted' }, `Du hast ${s.memo} Sekunden, um sie dir zu merken. Alle schauen hin!`),
-      h('div', { class: 'card-row' }, backCard(), backCard(), backCard()),
-      h('p', {}, 'Topf: ', h('span', { class: 'coins' }, `${s.pot} 🪙`), s.pot > active(s).length * ANTE ? ' (inkl. liegen gebliebener Chips)' : ''),
+      h('h3', {}, `🧠 Gleich erscheinen ${GRID_SIZE} Karten`),
+      h('p', { class: 'muted' }, `Du hast ${s.memo} Sekunden, um sie dir samt Platznummer zu merken. Danach kommen 3 offene Karten, und du wählst 2 der gemerkten dazu. Alle schauen hin!`),
       h('button', { class: 'btn primary big', onclick: () => memorize(s) }, 'Bereit – zeig die Karten!')),
-    h('div', { class: 'card' }, h('h3', {}, 'Chips'), standings(s)));
+    h('div', { class: 'card' }, h('h3', {}, 'Punkte'), standings(s)));
 }
 
 async function memorize(s) {
   const bar = h('div', { style: { transition: `transform ${s.memo}s linear` } });
-  const row = h('div', { class: 'card-row' }, s.board.map((c) => pcard(c)));
+  const row = memoGrid(s, (c) => pcard(c));
   const label = h('div', { class: 'label' }, 'MERK DIR DIESE KARTEN');
+  let skip;
+  const skipped = new Promise((resolve) => { skip = resolve; });
+  const skipBtn = h('button', { class: 'btn ghost', style: { marginTop: '12px' }, onclick: () => skip() }, 'Überspringen ⏭');
   render(
     gameHeader(meta, `Runde ${s.round} von ${s.rounds}`),
     h('div', { class: 'card' },
-      h('div', { class: 'board-zone' }, label, row, h('div', { class: 'timer-bar' }, bar))));
+      h('div', { class: 'board-zone' }, label, h('div', { class: 'timer-bar' }, bar), skipBtn, row)));
   sfx.flip();
   requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.transform = 'scaleX(0)'; }));
-  await sleep(s.memo * 1000);
+  await Promise.race([sleep(s.memo * 1000), skipped]);
+  if (!row.isConnected) return; // Spiel wurde inzwischen verlassen
+  skipBtn.disabled = true;
+  bar.style.transition = 'none';
+  bar.style.transform = 'scaleX(0)';
   sfx.curse();
-  row.replaceChildren(...s.board.map(() => backCard()));
+  const hidden = memoGrid(s, () => backCard());
+  row.replaceWith(hidden);
   label.textContent = 'VERDECKT – HAST DU SIE DIR GEMERKT?';
-  await sleep(900);
+  await sleep(1200);
+  if (!hidden.isConnected) return;
+  sfx.flip();
   collect(s);
 }
 
 function askChoice(s, player, submit) {
   const picked = new Set();
-  const maxBet = Math.min(3, player.chips);
-  let bet = maxBet >= 1 ? 1 : 0;
   const confirm = h('button', { class: 'btn primary block big', disabled: true }, 'Wähle 2 Karten');
-  const ownRow = h('div', { class: 'card-row' });
+  const gridBox = h('div');
 
-  function drawOwn() {
-    ownRow.replaceChildren(...player.cards.map((c, i) => {
-      const el = pcard(c, 'pickable' + (picked.has(i) ? ' picked' : picked.size === 2 ? ' dim' : ''));
-      el.setAttribute('role', 'button');
-      el.setAttribute('tabindex', '0');
-      el.addEventListener('click', () => {
+  function drawGrid() {
+    gridBox.replaceChildren(memoGrid(s, () => backCard(), {
+      picked,
+      onPick: (i) => {
         if (picked.has(i)) picked.delete(i);
         else if (picked.size < 2) picked.add(i);
         sfx.select();
-        drawOwn();
-      });
-      return el;
+        drawGrid();
+      },
     }));
     updateConfirm();
   }
 
-  const betBtns = [];
-  const betRow = h('div', { class: 'bet-row' });
-  function drawBets() {
-    betRow.replaceChildren(
-      h('button', { class: 'btn ghost bet-btn' + (bet === 0 ? ' selected' : ''), onclick: () => { bet = 0; drawBets(); updateConfirm(); } }, 'Passen'),
-      ...[1, 2, 3].map((b) => h('button', {
-        class: 'btn bet-btn' + (bet === b ? ' selected' : ''), disabled: b > maxBet,
-        onclick: () => { bet = b; sfx.coin(); drawBets(); updateConfirm(); },
-      }, `+${b} 🪙`)));
-  }
   function updateConfirm() {
-    const ready = picked.size === 2 || bet === 0;
-    confirm.disabled = !ready;
-    confirm.textContent = bet === 0 ? 'Passen (Einsatz verloren)' : picked.size === 2 ? `Verdeckt wählen & ${bet} 🪙 setzen` : `Wähle ${2 - picked.size} Karte${picked.size === 1 ? '' : 'n'}`;
+    confirm.disabled = picked.size !== 2;
+    confirm.textContent = picked.size === 2 ? 'Verdeckt wählen' : `Wähle ${2 - picked.size} Karte${picked.size === 1 ? '' : 'n'}`;
   }
-  confirm.addEventListener('click', () => submit({ pair: bet === 0 ? null : [...picked].sort(), bet, fold: bet === 0 }));
-  betBtns.push(betRow);
-  drawOwn();
-  drawBets();
+  confirm.addEventListener('click', () => submit([...picked].sort((a, b) => a - b)));
+  drawGrid();
 
   return h('div', {},
     gameHeader(meta, `Runde ${s.round} von ${s.rounds}`),
     h('div', { class: 'card' },
-      h('h3', { class: 'center' }, h('span', { class: 'hl' }, player.name), ', wähle geheim 2 deiner 3 Karten'),
-      h('div', { class: 'board-zone' },
-        h('div', { class: 'label' }, 'GEMEINSCHAFTSKARTEN (verdeckt)'),
-        h('div', { class: 'card-row' }, s.board.map(() => backCard('sm')))),
-      h('p', { class: 'muted center', style: { marginTop: '14px' } }, 'Deine Karten – tippe 2 an:'),
-      ownRow,
-      h('p', { class: 'muted center' }, 'Du hast ', h('span', { class: 'coins' }, `${player.chips} 🪙`), ` · Topf ${s.pot} 🪙 · Wie viel setzt du?`),
-      betRow,
+      h('h3', { class: 'center' }, h('span', { class: 'hl' }, player.name), ', wähle geheim 2 verdeckte Karten'),
+      h('div', { class: 'board-zone' }, h('div', { class: 'label' }, 'GEMEINSCHAFTSKARTEN'), boardCards(s)),
+      gridBox,
       confirm));
 }
 
-function botChoice(p, s) {
-  // Der Computer merkt sich manchmal eine Karte falsch
-  const remembered = s.board.map((c) => (Math.random() < 0.18 ? { r: 2 + Math.floor(Math.random() * 13), s: pick(SUITS) } : c));
-  const best = bestChoice(p.cards, remembered);
-  const cat = best.score[0];
-  const maxBet = Math.min(3, p.chips);
-  let bet;
-  if (cat >= 3) bet = 3;
-  else if (cat === 2) bet = 2;
-  else if (cat === 1) bet = best.score[1] >= 10 ? 2 : 1;
-  else bet = Math.random() < 0.45 ? 0 : 1;
-  if (Math.random() < 0.1) bet = 3; // Bluff
-  bet = Math.min(bet, maxBet);
-  return { pair: bet === 0 ? null : best.pair, bet, fold: bet === 0 };
+function botChoice(s) {
+  // Der Computer kennt nur die Plätze, die er sich gemerkt hat
+  const all = [...s.grid.keys()];
+  const known = all.filter(() => Math.random() < BOT_MEMORY[s.memo]);
+  const { pair } = bestChoice(known.length >= 2 ? known : shuffle(all).slice(0, 2), s.grid, s.board);
+  return [...pair].sort((a, b) => a - b);
 }
 
 function collect(s) {
-  const players = active(s);
-  collectSecrets(meta, players, {
+  collectSecrets(meta, s.players, {
     ask: (player, idx, submit) => askChoice(s, player, submit),
-    bot: (player) => botChoice(player, s),
-  }, (choices) => resolve(s, players, choices));
+    bot: () => botChoice(s),
+  }, (choices) => resolve(s, choices));
 }
 
-function resolve(s, players, choices) {
-  players.forEach((p, i) => {
-    p.choice = choices[i];
-    p.chips -= choices[i].bet;
-    s.pot += choices[i].bet;
-    if (!choices[i].fold) {
-      p.hand = [p.cards[choices[i].pair[0]], p.cards[choices[i].pair[1]]];
-      p.score = evaluate([...p.hand, ...s.board]);
-      p.optimal = bestChoice(p.cards, s.board).score;
-    }
+function resolve(s, choices) {
+  const optimal = bestChoice([...s.grid.keys()], s.grid, s.board);
+  s.players.forEach((p, i) => {
+    p.pair = choices[i];
+    p.hand = p.pair.map((n) => s.grid[n]);
+    p.score = evaluate([...p.hand, ...s.board]);
   });
-  const contenders = players.filter((p) => !p.choice.fold);
-  let winners = [];
-  if (contenders.length) {
-    const top = contenders.reduce((b, p) => (compare(p.score, b) > 0 ? p.score : b), contenders[0].score);
-    winners = contenders.filter((p) => compare(p.score, top) === 0);
-  }
-  const potWon = s.pot;
-  let msg;
-  if (!winners.length) {
-    s.carry = s.pot;
-    msg = `Alle haben gepasst – ${s.pot} 🪙 bleiben für die nächste Runde liegen.`;
-  } else {
-    const share = Math.floor(s.pot / winners.length);
-    winners.forEach((w) => { w.chips += share; });
-    s.carry = s.pot - share * winners.length;
-    const handName = HAND_NAMES[winners[0].score[0]];
-    msg = winners.length > 1
-      ? `Geteilter Topf! ${winners.map((w) => w.name).join(' & ')} (${handName}) bekommen je ${share} 🪙.`
-      : `${winners[0].name} gewinnt mit ${handName} ${potWon} 🪙!`;
-  }
-  s.players.forEach((p) => { if (!p.out && p.chips <= 0) p.out = true; });
-  showdown(s, players, winners, msg);
+  const top = s.players.reduce((b, p) => (compare(p.score, b) > 0 ? p.score : b), s.players[0].score);
+  const winners = s.players.filter((p) => compare(p.score, top) === 0);
+  winners.forEach((w) => { w.points += 1; });
+  const handName = HAND_NAMES[top[0]];
+  const msg = winners.length > 1
+    ? `Gleichstand! ${winners.map((w) => w.name).join(' & ')} (${handName}) bekommen je 1 Punkt.`
+    : `${winners[0].name} gewinnt mit ${handName} und bekommt 1 Punkt!`;
+  showdown(s, winners, msg, optimal);
 }
 
-function showdown(s, players, winners, msg) {
-  const boardRow = h('div', { class: 'card-row' }, s.board.map((c) => h('div', { class: 'flip', style: { width: '74px', height: '104px' } },
-    h('div', { class: 'flip-inner' },
-      h('div', { class: 'flip-front', style: { background: 'none', border: 'none' } }, backCard()),
-      h('div', { class: 'flip-back', style: { background: 'none', border: 'none' } }, pcard(c))))));
+function showdown(s, winners, msg, optimal) {
+  const { players } = s;
+  const boardRow = boardCards(s);
+  // Erst nach dem Aufdecken einblenden, damit nichts vorab verraten wird
+  const allCards = h('details', { class: 'all-cards hidden' },
+    h('summary', {}, `Alle ${GRID_SIZE} Karten ansehen`),
+    memoGrid(s, (c) => pcard(c)));
   const rows = players.map((p) => h('div', { class: 'sd-row' },
-    h('div', {}, h('div', { style: { fontWeight: 800 } }, p.name), h('div', { class: 'muted', style: { fontSize: '.85rem' } }, p.choice.fold ? 'gepasst' : `setzt ${p.choice.bet} 🪙`)),
-    h('div', { class: 'cards' }, p.choice.fold
-      ? [backCard('sm dim'), backCard('sm dim')]
-      : p.hand.map((c) => flipCard(pcard(c, 'sm'), '?'))),
-    h('div', { class: 'hand-name' }, p.choice.fold ? '—' : '…')));
+    h('div', {}, h('div', { style: { fontWeight: 800 } }, p.name), h('div', { class: 'muted', style: { fontSize: '.85rem' } }, places(p.pair))),
+    h('div', { class: 'cards' }, p.hand.map((c) => flipCard(pcard(c, 'sm'), '?'))),
+    h('div', { class: 'hand-name' }, '…')));
   const banner = h('div', { class: 'result-banner' }, msg);
-  const gameOver = s.round >= s.rounds || active(s).length <= 1;
+  const gameOver = s.round >= s.rounds;
   const next = h('button', {
     class: 'btn primary block big hidden',
     onclick: () => {
@@ -309,36 +272,34 @@ function showdown(s, players, winners, msg) {
       h('div', { class: 'board-zone' }, h('div', { class: 'label' }, 'GEMEINSCHAFTSKARTEN'), boardRow),
       h('div', { class: 'showdown' }, rows),
       banner,
+      allCards,
       h('div', { class: 'actions' }, next)),
-    h('div', { class: 'card' }, h('h3', {}, 'Chips'), standings(s)));
+    h('div', { class: 'card' }, h('h3', {}, 'Punkte'), standings(s)));
 
   (async () => {
     await countdown('Showdown');
-    await flipAll(boardRow, 300);
     for (let i = 0; i < players.length; i++) {
       const p = players[i];
-      if (p.choice.fold) continue;
       await flipAll(rows[i], 200);
       const name = rows[i].querySelector('.hand-name');
       name.textContent = HAND_NAMES[p.score[0]];
-      if (!p.bot && compare(p.optimal, p.score) > 0) {
-        name.append(h('div', { class: 'muted', style: { fontSize: '.75rem', fontWeight: 600 } }, `beste Wahl: ${HAND_NAMES[p.optimal[0]]}`));
+      if (!p.bot && compare(optimal.score, p.score) > 0) {
+        name.append(h('div', { class: 'muted', style: { fontSize: '.75rem', fontWeight: 600 } }, `beste Wahl: ${HAND_NAMES[optimal.score[0]]} (${places(optimal.pair)})`));
       }
     }
     winners.forEach((w) => rows[players.indexOf(w)].classList.add('win'));
     banner.classList.add('show');
-    if (!winners.length) sfx.lose();
-    else if (winners.some((w) => !w.bot)) sfx.jackpot();
+    if (winners.some((w) => !w.bot)) sfx.jackpot();
     else sfx.coin();
+    allCards.classList.remove('hidden');
     next.classList.remove('hidden');
   })();
 }
 
 function finish(s) {
   endScreen(meta, {
-    ranking: rank(s.players, (p) => p.chips),
-    value: (p) => `${p.chips} 🪙`,
-    sub: (p) => (p.out ? 'ausgeschieden' : null),
+    ranking: rank(s.players, (p) => p.points),
+    value: pointsLabel,
     onReplay: () => play(s.setup, s.opts),
   });
 }

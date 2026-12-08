@@ -1,18 +1,16 @@
 import { h, render } from './common.js';
 import { sfx, isMuted, setMuted } from './fx.js';
-import * as bluff from './games/bluff.js';
 import * as poker from './games/poker.js';
-import * as auction from './games/auction.js';
-import * as logic from './games/logic.js';
 
-const games = [bluff, poker, auction, logic];
+// Zahlen-Bluff, Auktion und Code-Knacker (js/games/) sind ausgeblendet, bis sie überarbeitet sind
+const games = [poker];
 
 function home() {
   render(
     h('section', { class: 'hero' },
-      h('div', { class: 'eyebrow' }, 'Strategie · Bluff · Gedächtnis'),
+      h('div', { class: 'eyebrow' }, 'Merken · Kombinieren · Gewinnen'),
       h('h1', {}, 'Betritt die ', h('span', { class: 'glow-title' }, 'MIND ARENA')),
-      h('p', {}, 'Denkspiele mit Gameshow-Feeling. Spiel allein gegen den Computer oder mit Freunden abwechselnd am selben Gerät.')),
+      h('p', {}, 'Ein Denkspiel für dein Gedächtnis. Spiel allein gegen den Computer oder mit Freunden abwechselnd am selben Gerät.')),
     h('section', { class: 'grid' },
       games.map(({ meta }) => h('article', { class: 'card game-card', style: { '--accent': meta.accent } },
         meta.isNew ? h('span', { class: 'chip pink new-badge' }, 'NEU') : null,

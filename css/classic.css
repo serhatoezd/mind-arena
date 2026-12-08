@@ -1,0 +1,81 @@
+/* Vorübergehend: Look der ersten Version, über style.css gelegt.
+   Zurück zum Neon-Design: in index.html die Zeile mit classic.css entfernen. */
+
+:root {
+  --bg: #0b0b10;
+  --bg-2: #14141c;
+  --card: #1b1b26;
+  --card-solid: #14141c;
+  --card-2: #23232f;
+  --line: #2f2f3d;
+  --text: #ecebf2;
+  --muted: #9b99ad;
+  --red: #e0283c;
+  --red-dark: #8f1424;
+  /* Neon-Farbnamen auf Rot und Gold umlenken */
+  --cyan: #f2c14e;
+  --pink: #e0283c;
+  --yellow: #f2c14e;
+  --violet: #8f1424;
+  --lime: #3ccf8e;
+  --danger: #e0283c;
+  --radius: 14px;
+  --font-display: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --glow-cyan: none;
+  --glow-pink: none;
+}
+
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background:
+    radial-gradient(1200px 600px at 80% -10%, rgba(224, 40, 60, .18), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, rgba(242, 193, 78, .08), transparent 60%),
+    var(--bg);
+}
+.bg-grid { display: none; }
+
+.site-header { background: rgba(11, 11, 16, .85); }
+.logo { letter-spacing: .5px; }
+.logo b { color: var(--red); }
+.logo-mark { width: auto; height: auto; transform: none; background: none; }
+.logo-mark::before { content: "🧠"; }
+.nav a.active { color: var(--text); background: var(--card); border-color: transparent; box-shadow: none; }
+
+.glow-title { background: none; color: var(--red); filter: none; }
+.hero .eyebrow { color: var(--yellow); border: none; box-shadow: none; padding: 0; }
+
+.card { background: linear-gradient(180deg, var(--card), var(--bg-2)); box-shadow: 0 10px 30px rgba(0, 0, 0, .45); backdrop-filter: none; }
+.game-card::before { display: none; }
+.game-card:hover { transform: translateY(-3px); border-color: var(--red-dark); box-shadow: 0 10px 30px rgba(0, 0, 0, .45); }
+.game-card .icon { width: auto; height: auto; display: block; font-size: 2.4rem; background: none; border: none; }
+
+.chip, .chip.cyan, .chip.pink { color: var(--yellow); background: transparent; border-color: rgba(242, 193, 78, .35); }
+
+.btn { border-radius: 10px; font-weight: 600; }
+.btn:hover { border-color: var(--muted); }
+.btn.primary { color: #fff; border: 1px solid var(--red); background: linear-gradient(180deg, var(--red), var(--red-dark)); box-shadow: none; }
+
+input[type="text"], input[type="number"], select { background: var(--bg); }
+input:focus, select:focus { border-color: var(--red); outline: 2px solid var(--red-dark); }
+
+.game-icon, .avatar, .avatar.bot { background: var(--card-2); border-color: var(--line); color: var(--text); }
+.badge, .badge.bot { color: var(--muted); border-color: var(--line); }
+.score-row, .sd-row, .board-row, .stat { background: var(--card); }
+
+.countdown { background: rgba(11, 11, 16, .85); }
+.countdown-num { text-shadow: none; }
+.flip-front { background: var(--card-2); }
+.reveal-slot.win .flip-back { box-shadow: none; }
+.result-banner { background: var(--card-2); }
+
+.pot, .pot.jackpot { background: radial-gradient(circle at 50% 0%, rgba(242, 193, 78, .18), var(--card)); border-color: var(--yellow); }
+.pot.jackpot { border-color: var(--red); animation: none; }
+.item-card { box-shadow: none; }
+.item-card .emoji, .podium .trophy { filter: none; }
+
+/* Gedächtnis-Poker (gab es in der ersten Version noch nicht) */
+.pcard.back { background: repeating-linear-gradient(45deg, #8f1424 0 8px, #6d0f1c 8px 16px); border-color: var(--red); }
+.pcard.picked { box-shadow: 0 8px 20px rgba(242, 193, 78, .4); }
+.memo-cell.marked .pcard { border-color: var(--yellow); box-shadow: 0 0 0 3px var(--yellow); }
+.board-zone { border-color: var(--line); background: var(--bg-2); }
+.timer-bar > div { background: var(--red); }

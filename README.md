@@ -1,6 +1,6 @@
-# 😈 Mind Arena
+# 🧠 Mind Arena
 
-Strategie-, Bluff- und Logikspiele im Stil von Reality-Gameshows – allein gegen den Computer oder mit mehreren Leuten abwechselnd am selben Gerät.
+Ein Gedächtnisspiel – allein gegen den Computer oder mit mehreren Leuten abwechselnd am selben Gerät.
 
 **▶ Jetzt spielen: <https://serhatoezd.github.io/mind-arena/>**
 
@@ -8,10 +8,7 @@ Strategie-, Bluff- und Logikspiele im Stil von Reality-Gameshows – allein gege
 
 | Spiel | Spieler | Worum geht's |
 |---|---|---|
-| 🃏 **Zahlen-Bluff** | 2–6 | Die höchste einzigartige Zahl holt den Topf – mit Jackpot, Underdog-Regel und Doppel-Joker. |
-| 🧠 **Gedächtnis-Poker** | 2–6 | Gemeinschaftskarten merken, dann geheim 2 von 3 eigenen Karten wählen und Chips setzen. |
-| 💎 **Neon-Auktion** | 2–6 | Geheim um Schätze, Schild und Dieb bieten und Flüchen ausweichen. |
-| 🔐 **Code-Knacker** | 1–4 | Farbcode knacken – 3 Stufen, Hinweise, Highscore oder Wettrennen über mehrere Runden. |
+| 🧠 **Mind Poker** | 2–6 | 24 Karten merken, dann 3 offene Gemeinschaftskarten, aus dem Gedächtnis verdeckt 2 Karten dazu wählen; die beste Hand bekommt den Punkt. |
 
 Mit Countdown, Karten-Aufdeck-Animationen, Soundeffekten (abschaltbar) und Konfetti.
 
@@ -39,4 +36,5 @@ Kein Build-Schritt nötig – die Seite läuft direkt auf GitHub Pages.
 ## Geplant
 
 - Online-Modus mit Raumcodes (jeder spielt am eigenen Gerät)
+- Zahlen-Bluff, Auktion und Code-Knacker überarbeiten und wieder einblenden
 - Weitere Spiele

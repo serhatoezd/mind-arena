@@ -102,6 +102,7 @@ h3 { font-size: 1.15rem; }
 .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
 @media (max-width: 980px) { .grid { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 540px) { .grid { grid-template-columns: 1fr; } }
+.grid:has(> :only-child) { grid-template-columns: minmax(0, 420px); justify-content: center; }
 .card {
   background: var(--card);
   border: 1px solid var(--line);
@@ -303,6 +304,16 @@ details.rules li { margin: 7px 0; }
 .pcard.sm { width: 50px; height: 70px; }
 .pcard.sm .r { font-size: 1.15rem; } .pcard.sm .s { font-size: 1rem; }
 .card-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 14px 0; }
+.memo-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px 8px; max-width: 420px; margin: 14px auto; }
+.memo-cell { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+button.memo-cell { padding: 0; border: none; background: none; cursor: pointer; font: inherit; color: inherit; }
+.memo-cell .pcard { width: 100%; height: auto; aspect-ratio: 5 / 7; }
+.memo-cell .pcard .r { font-size: 1.25rem; } .memo-cell .pcard .s { font-size: 1.15rem; }
+.memo-cell .nr { font-size: .72rem; font-weight: 800; color: var(--muted); }
+.memo-cell.marked .pcard { border-color: var(--cyan); box-shadow: 0 0 14px rgba(46, 242, 214, .8); }
+.memo-cell.marked .nr { color: var(--cyan); }
+.all-cards { margin-top: 12px; text-align: center; }
+.all-cards summary { cursor: pointer; }
 .board-zone { padding: 16px; border-radius: 18px; border: 1px dashed rgba(46, 242, 214, .35); background: rgba(46, 242, 214, .04); text-align: center; }
 .board-zone .label { font-size: .75rem; letter-spacing: 3px; color: var(--cyan); font-weight: 800; }
 .timer-bar { height: 8px; border-radius: 999px; background: rgba(255, 255, 255, .08); overflow: hidden; margin-top: 12px; }
