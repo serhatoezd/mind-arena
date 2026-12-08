@@ -1,6 +1,6 @@
 # 🧠 Mind Arena
 
-Spiele für Gedächtnis und Rechnen – allein gegen den Computer oder mit mehreren Leuten abwechselnd am selben Gerät.
+Spiele für Gedächtnis, Rechnen und Logik – allein gegen den Computer oder mit mehreren Leuten abwechselnd am selben Gerät.
 
 **▶ Jetzt spielen: <https://serhatoezd.github.io/mind-arena/>**
 
@@ -10,6 +10,7 @@ Spiele für Gedächtnis und Rechnen – allein gegen den Computer oder mit mehre
 |---|---|---|
 | 🧠 **Mind Poker** | 2–6 | 24 Karten merken, dann 3 offene Gemeinschaftskarten, aus dem Gedächtnis verdeckt 2 Karten dazu wählen; die beste Hand bekommt den Punkt. |
 | 🧮 **Mind Math** | 1–4 | Eine geheime Rechnung finden; jeder Tipp zeigt, welche Zeichen stimmen. 3 Stufen. |
+| 🔗 **Mind Link** | 2 | Steine so legen, dass sich alle Paare noch verbinden lassen; bei „Unmöglich!“ muss der Gegner die Wege zeichnen. 3 Stufen, wechselnde Formen. |
 
 Mit Countdown, Karten-Aufdeck-Animationen, Soundeffekten (abschaltbar) und Konfetti.
 

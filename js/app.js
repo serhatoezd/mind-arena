@@ -2,16 +2,17 @@ import { h, render } from './common.js';
 import { sfx, isMuted, setMuted } from './fx.js';
 import * as poker from './games/poker.js';
 import * as math from './games/math.js';
+import * as link from './games/link.js';
 
 // Zahlen-Bluff, Auktion und Code-Knacker (js/games/) sind ausgeblendet, bis sie überarbeitet sind
-const games = [poker, math];
+const games = [poker, math, link];
 
 function home() {
   render(
     h('section', { class: 'hero' },
       h('div', { class: 'eyebrow' }, 'Merken · Kombinieren · Gewinnen'),
       h('h1', {}, 'Betritt die ', h('span', { class: 'glow-title' }, 'MIND ARENA')),
-      h('p', {}, 'Denkspiele für Gedächtnis und Rechnen. Spiel allein gegen den Computer oder mit Freunden abwechselnd am selben Gerät.')),
+      h('p', {}, 'Denkspiele für Gedächtnis, Rechnen und Logik. Spiel allein gegen den Computer oder mit Freunden abwechselnd am selben Gerät.')),
     h('section', { class: 'grid' },
       games.map(({ meta }) => h('article', { class: 'card game-card', style: { '--accent': meta.accent } },
         meta.isNew ? h('span', { class: 'chip pink new-badge' }, 'NEU') : null,
