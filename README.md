@@ -1,6 +1,6 @@
 # 🧠 Mind Arena
 
-Ein Gedächtnisspiel – allein gegen den Computer oder mit mehreren Leuten abwechselnd am selben Gerät.
+Spiele für Gedächtnis und Rechnen – allein gegen den Computer oder mit mehreren Leuten abwechselnd am selben Gerät.
 
 **▶ Jetzt spielen: <https://serhatoezd.github.io/mind-arena/>**
 
@@ -9,6 +9,7 @@ Ein Gedächtnisspiel – allein gegen den Computer oder mit mehreren Leuten abwe
 | Spiel | Spieler | Worum geht's |
 |---|---|---|
 | 🧠 **Mind Poker** | 2–6 | 24 Karten merken, dann 3 offene Gemeinschaftskarten, aus dem Gedächtnis verdeckt 2 Karten dazu wählen; die beste Hand bekommt den Punkt. |
+| 🧮 **Mind Math** | 1–4 | Eine geheime Rechnung finden; jeder Tipp zeigt, welche Zeichen stimmen. 3 Stufen. |
 
 Mit Countdown, Karten-Aufdeck-Animationen, Soundeffekten (abschaltbar) und Konfetti.
 
