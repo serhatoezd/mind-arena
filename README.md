@@ -2,6 +2,8 @@
 
 Strategie-, Bluff- und Logikspiele im Stil von Reality-Gameshows – allein gegen den Computer oder mit mehreren Leuten abwechselnd am selben Gerät.
 
+**▶ Jetzt spielen: <https://serhatoezd.github.io/mind-arena/>**
+
 ## Spiele
 
 | Spiel | Spieler | Worum geht's |
