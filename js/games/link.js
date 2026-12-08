@@ -14,8 +14,8 @@ export const meta = {
   isNew: true,
 };
 
-const LETTERS = 'ABCDEF';
-const COLOR_VALUES = ['#5aa9e6', '#3ccf8e', '#f2c14e', '#e879b0', '#a78bfa', '#f08a4b'];
+const LETTERS = 'ABCDEFGHI';
+const COLOR_VALUES = ['#5aa9e6', '#3ccf8e', '#f2c14e', '#e879b0', '#a78bfa', '#f08a4b', '#f06a6a', '#4fd6d6', '#e8e6f0'];
 // Wie oft der Computer eine unlösbare Stellung bemerkt
 const BOT_NOTICE = { easy: 0.5, normal: 0.8, hard: 1 };
 const THOROUGH = { budget: 80000, restarts: 12 };
@@ -31,9 +31,9 @@ const RULES = [
 
 const OPTIONS = [
   { id: 'level', label: 'Schwierigkeit', default: 'easy', choices: [
-    { value: 'easy', label: 'Leicht – 4 Farben, Wege ab 4 Feldern' },
-    { value: 'normal', label: 'Mittel – 5 Farben, Wege ab 5 Feldern' },
-    { value: 'hard', label: 'Schwer – 6 Farben, Wege ab 6 Feldern' },
+    { value: 'easy', label: 'Leicht – 6 Farben, Wege ab 4 Feldern' },
+    { value: 'normal', label: 'Mittel – 7 Farben, Wege ab 5 Feldern' },
+    { value: 'hard', label: 'Schwer – 9 Farben, Wege ab 5 Feldern' },
   ] },
   { id: 'bot', label: 'Computer-Stärke', default: 'normal', choices: [
     { value: 'easy', label: 'Leicht' }, { value: 'normal', label: 'Normal' }, { value: 'hard', label: 'Schwer' },
@@ -105,7 +105,7 @@ function newRound(s) {
   bindDrawing(s);
   render(
     gameHeader(meta, `Runde ${s.round} · ${s.L.label} · ${name}`),
-    h('div', { class: 'card' }, s.ui.score, s.ui.status, s.ui.palette, s.ui.board, s.ui.actions));
+    h('div', { class: 'card link-card' }, s.ui.score, s.ui.status, s.ui.palette, s.ui.board, s.ui.actions));
   startTurn(s, true);
 }
 

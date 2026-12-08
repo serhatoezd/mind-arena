@@ -394,8 +394,8 @@ button.eq-tile { cursor: pointer; }
 .link-color { background: var(--c); color: #0b0b10; border: 3px solid transparent; border-radius: 10px; padding: 8px 12px; min-width: 62px; font: inherit; font-weight: 700; cursor: pointer; }
 .link-color[aria-pressed="true"] { border-color: var(--text); }
 .link-color:disabled { opacity: .35; cursor: default; }
-.lc0 { --c: #5aa9e6; } .lc1 { --c: #3ccf8e; } .lc2 { --c: #f2c14e; } .lc3 { --c: #e879b0; } .lc4 { --c: #a78bfa; } .lc5 { --c: #f08a4b; }
-.link-board { position: relative; display: grid; grid-template-columns: repeat(var(--w), minmax(0, 1fr)); max-width: calc(var(--w) * 60px); margin: 0 auto; user-select: none; }
+.lc0 { --c: #5aa9e6; } .lc1 { --c: #3ccf8e; } .lc2 { --c: #f2c14e; } .lc3 { --c: #e879b0; } .lc4 { --c: #a78bfa; } .lc5 { --c: #f08a4b; } .lc6 { --c: #f06a6a; } .lc7 { --c: #4fd6d6; } .lc8 { --c: #e8e6f0; }
+.link-board { position: relative; display: grid; grid-template-columns: repeat(var(--w), minmax(0, 1fr)); max-width: calc(var(--w) * 76px); margin: 0 auto; user-select: none; }
 .link-board.drawing { touch-action: none; }
 .link-cell, .link-hole { aspect-ratio: 1; }
 .link-cell { position: relative; padding: 0; background: none; border: 0; cursor: pointer; color: inherit; font: inherit; touch-action: manipulation; }
@@ -403,7 +403,7 @@ button.eq-tile { cursor: pointer; }
 .link-cell::before { content: ''; position: absolute; inset: 2px; border-radius: 8px; background: rgba(255, 255, 255, .07); border: 1px solid var(--line); }
 .link-paths { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
 .link-paths polyline, .link-paths circle { fill: none; stroke-width: 20; stroke-linecap: round; stroke-linejoin: round; }
-.link-stone { position: absolute; inset: 14%; z-index: 2; display: grid; place-items: center; border-radius: 50%; background: var(--c); color: #0b0b10; font-weight: 800; font-size: 1.05rem; pointer-events: none; }
+.link-stone { position: absolute; inset: 10%; z-index: 2; display: grid; place-items: center; border-radius: 50%; background: var(--c); color: #0b0b10; font-weight: 800; font-size: 1.3rem; pointer-events: none; }
 .link-stone.preset { outline: 2px dashed var(--muted); outline-offset: 3px; }
 .link-stone.fresh { box-shadow: 0 0 0 3px var(--text); }
 .link-stone.ghost { background: var(--card-solid); border: 3px dashed var(--c); color: var(--c); }
@@ -416,6 +416,10 @@ button.eq-tile { cursor: pointer; }
   .nav a { padding-inline: 7px; font-size: .82rem; white-space: nowrap; }
   .link-color { min-width: 0; padding: 7px 9px; }
   .link-palette { gap: 5px; }
+  /* Auf dem Handy nutzt das Spielfeld fast die ganze Breite */
+  .card.link-card { margin-inline: -10px; padding-inline: 6px; }
+  .link-cell::before { inset: 1px; border-radius: 6px; }
+  .link-stone { inset: 8%; font-size: 1.15rem; }
 }
 
 /* Auction */
