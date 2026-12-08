@@ -381,6 +381,10 @@ button.eq-tile { cursor: pointer; }
 .eq-key.wide { max-width: 70px; }
 .eq-board { display: grid; gap: 6px; margin-top: 12px; }
 .eq-name { text-align: center; font-size: .8rem; }
+.tries { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 6px 0 10px; font-size: 1.15rem; color: var(--text); }
+.tries-dots { display: flex; gap: 8px; }
+.tries-dots span { width: 16px; height: 16px; border-radius: 50%; background: var(--danger); }
+.tries-dots span.used { background: transparent; border: 2px solid var(--muted); }
 @media (max-width: 540px) { .eq-row { gap: 3px; } .eq-tile { height: 44px; font-size: 1.15rem; border-radius: 6px; } }
 
 /* Auction */

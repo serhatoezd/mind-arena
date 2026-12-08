@@ -17,6 +17,7 @@ const LEVELS = {
   normal: { len: 8, ops: ['+', '−', '×', '÷'], tries: 6, mult: 2, label: 'Normal' },
   hard: { len: 10, ops: ['+', '−', '×', '÷'], tries: 6, mult: 3, label: 'Schwer', sample: 20000 },
 };
+const MAX_HINTS = 2;
 // Anteil der Züge, in denen der Computer die bisherigen Tipps ignoriert
 const BOT_RANDOM = { easy: 0.6, normal: 0.25, hard: 0 };
 const MARK_TEXT = { hit: 'richtig', near: 'kommt vor, aber woanders', miss: 'kommt nicht (öfter) vor' };
@@ -27,7 +28,7 @@ const RULES = [
   'Die Reihenfolge zählt: 35+12=47 ist nicht dasselbe wie 12+35=47.',
   'Grün = richtiges Zeichen an der richtigen Stelle. Gold = kommt vor, aber woanders. Grau = kommt nicht (öfter) vor.',
   'Doppelte Zeichen, Beispiel: Gesucht 7+2=9, getippt 2+2=4. Die zweite 2 wird grün, die erste grau, denn es gibt nur eine 2.',
-  '💡 Hinweis: Deckt ein Feld auf, kostet aber einen Versuch.',
+  '💡 Hinweis: Verrät etwas über deine Rechnung (z. B. ob das Ergebnis gerade ist), aber keine Stelle. Er kostet einen Versuch, höchstens 2 pro Runde.',
   'Solo: Je weniger Versuche und Hinweise, desto mehr Punkte. Dein Rekord wird gespeichert.',
   'Mehrere Spieler: Jeder bekommt eine eigene Rechnung, ihr ratet abwechselnd. Wer seine mit den wenigsten Versuchen findet, holt die Runde – bei Gleichstand alle Besten.',
 ];
@@ -135,10 +136,52 @@ const matches = (candidate, row) => feedback(candidate, row.guess).join() === ro
 
 function botGuess(s, p) {
   const all = allEquations(s.L);
-  const fits = (c) => p.hints.every((pos) => c[pos] === p.code[pos]);
+  const fits = (c) => p.hints.every((hint) => hint.test(c));
   const careless = !p.board.length || Math.random() < BOT_RANDOM[s.opts.bot];
   const candidates = all.filter((c) => fits(c) && (careless || p.board.every((row) => matches(c, row))));
   return pick(candidates);
+}
+
+// ---------- Hinweise ----------
+const OP_NAMES = { '+': 'Plus (+)', '−': 'Minus (−)', '×': 'Mal (×)', '÷': 'Geteilt (÷)' };
+const result = (eq) => Number(eq.split('=')[1]);
+const numbers = (eq) => eq.split('=')[0].split(/[+−×÷]/).map(Number);
+const hasDouble = (eq) => {
+  const digits = eq.replace(/\D/g, '');
+  return new Set(digits).size < digits.length;
+};
+
+// Jede Art liefert zur Rechnung eine wahre Aussage; keine verrät, was in welchem Feld steht
+const HINT_KINDS = {
+  parity: (code) => {
+    const rest = result(code) % 2;
+    return { text: `Das Ergebnis ist ${rest ? 'ungerade' : 'gerade'}.`, test: (eq) => result(eq) % 2 === rest };
+  },
+  size: (code) => {
+    const border = code.length >= 10 ? 100 : 10;
+    const small = result(code) < border;
+    return { text: `Das Ergebnis ist ${small ? `kleiner als ${border}` : `mindestens ${border}`}.`, test: (eq) => (result(eq) < border) === small };
+  },
+  operator: (code) => {
+    const op = pick(code.match(/[+−×÷]/g));
+    return { text: `In der Rechnung kommt ${OP_NAMES[op]} vor.`, test: (eq) => eq.includes(op) };
+  },
+  double: (code) => {
+    const yes = hasDouble(code);
+    return { text: yes ? 'Mindestens eine Ziffer kommt mehrfach vor.' : 'Keine Ziffer kommt doppelt vor.', test: (eq) => hasDouble(eq) === yes };
+  },
+  order: (code) => {
+    const compare = (eq) => Math.sign(numbers(eq)[0] - numbers(eq)[1]);
+    const sign = compare(code);
+    const word = sign > 0 ? 'größer als die' : sign < 0 ? 'kleiner als die' : 'genauso groß wie die';
+    return { text: `Die erste Zahl ist ${word} zweite.`, test: (eq) => compare(eq) === sign };
+  },
+};
+
+// Zufälliger Hinweis einer Art, die der Spieler noch nicht hatte
+export function makeHint(code, used = []) {
+  const kind = pick(Object.keys(HINT_KINDS).filter((k) => !used.some((u) => u.kind === k)));
+  return { kind, ...HINT_KINDS[kind](code) };
 }
 
 // ---------- Darstellung ----------
@@ -164,8 +207,7 @@ const legend = () => h('div', { class: 'legend' },
 
 function hintView(p) {
   if (!p.hints.length) return null;
-  return h('div', { class: 'hint-box' }, '💡 Bekannt: ',
-    [...p.hints].sort((a, b) => a - b).map((pos) => `Feld ${pos + 1} = ${p.code[pos]}`).join(' · '));
+  return h('div', { class: 'hint-box' }, p.hints.map((hint) => h('div', {}, `💡 ${hint.text}`)));
 }
 
 // Beste bisher bekannte Markierung je Zeichen, zum Einfärben der Tasten
@@ -226,16 +268,25 @@ function subtitle(s, p) {
   return `${r} · ${s.solo ? '' : `${p.name}: `}Versuch ${p.tries + 1} von ${s.L.tries}`;
 }
 
+// Verbrauchte und übrige Versuche als Punktreihe mit Text
+function triesView(s, p) {
+  const left = s.L.tries - p.tries;
+  return h('div', { class: 'tries' },
+    h('div', { class: 'tries-dots', 'aria-hidden': 'true' },
+      Array.from({ length: s.L.tries }, (_, i) => h('span', { class: i < p.tries ? 'used' : '' }))),
+    h('strong', {}, left === 1 ? 'Letzter Versuch!' : `Noch ${left} Versuche`));
+}
+
 function humanTurn(s, p) {
   const L = s.L;
-  const current = Array.from({ length: L.len }, (_, i) => (p.hints.includes(i) ? p.code[i] : null));
+  const current = Array(L.len).fill(null);
   const input = h('div');
   const submit = h('button', { class: 'btn primary block big', type: 'button', onclick: () => send() }, 'Tipp abgeben');
 
   function draw() {
-    input.replaceChildren(eqRow(current, current.map((c, i) => (p.hints.includes(i) ? 'hit' : '')), (c, i) => ({
+    input.replaceChildren(eqRow(current, [], (c, i) => ({
       'aria-label': `Feld ${i + 1}${c ? `: ${c}` : ''}`,
-      onclick: () => { if (!p.hints.includes(i)) { current[i] = null; draw(); } },
+      onclick: () => { current[i] = null; draw(); },
     })));
     submit.disabled = current.includes(null);
   }
@@ -249,7 +300,7 @@ function humanTurn(s, p) {
   }
   function erase() {
     for (let i = L.len - 1; i >= 0; i--) {
-      if (current[i] !== null && !p.hints.includes(i)) { current[i] = null; break; }
+      if (current[i] !== null) { current[i] = null; break; }
     }
    
     draw();
@@ -278,27 +329,31 @@ function humanTurn(s, p) {
     h('div', {}, [...L.ops, '='].map(key),
       h('button', { class: 'eq-key wide', type: 'button', 'aria-label': 'Löschen', onclick: erase }, '⌫')));
 
-  const canHint = p.tries < limit(s) - 1 && p.hints.length < 2;
+  const hintsLeft = MAX_HINTS - p.hints.length;
+  const canHint = p.tries < limit(s) - 1 && hintsLeft > 0;
+  // Der Knopf sagt auch, warum gerade kein Hinweis möglich ist
+  let hintLabel = `💡 Hinweis holen – noch ${hintsLeft} von ${MAX_HINTS} (−1 Versuch)`;
+  if (!hintsLeft) hintLabel = `💡 Keine Hinweise mehr (0 von ${MAX_HINTS})`;
+  else if (!canHint) hintLabel = '💡 Kein Hinweis mehr beim letzten Versuch';
   const hintBtn = h('button', {
     class: 'toggle', type: 'button', disabled: !canHint,
     onclick: () => {
-      const free = [...Array(L.len).keys()].filter((i) => !p.hints.includes(i));
-      p.hints.push(pick(free));
+      p.hints.push(makeHint(p.code, p.hints));
       p.tries++;
       sfx.select();
       document.removeEventListener('keydown', onKey);
       humanTurn(s, p);
     },
-  }, '💡 Hinweis holen (−1 Versuch)');
+  }, hintLabel);
 
   draw();
   render(
     gameHeader(meta, subtitle(s, p)),
     h('div', { class: 'card' },
       h('h3', { class: 'center' }, s.solo ? 'Dein Tipp' : [h('span', { class: 'hl' }, p.name), ', dein Tipp']),
+      triesView(s, p),
       input, keypad,
-      hintView(p),
-      h('div', { class: 'actions', style: { justifyContent: 'center' } }, hintBtn),
+      h('div', { class: 'center', style: { marginTop: '16px' } }, hintBtn, hintView(p)),
       h('div', { class: 'actions' }, submit)),
     h('div', { class: 'card' },
       h('h3', {}, 'Deine bisherigen Tipps'),
