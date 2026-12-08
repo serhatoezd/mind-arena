@@ -1,24 +1,35 @@
-import { h, setupScreen, collectSecrets, gameHeader, scoreboard, endScreen, rank, shuffle, render, randInt } from '../common.js';
+import { h, setupScreen, collectSecrets, gameHeader, scoreboard, endScreen, rank, shuffle, render, randInt, flipCard } from '../common.js';
+import { countdown, flipAll, sfx } from '../fx.js';
 
 export const meta = {
   id: 'auction',
-  icon: '💰',
-  title: 'Teufels-Auktion',
+  icon: '💎',
+  accent: '#8b5cff',
+  title: 'Neon-Auktion',
   players: '2–6 Spieler',
-  tagline: 'Biete geheim um Schätze – und weiche den Flüchen aus. Wer sein Geld klug einteilt, gewinnt.',
+  tagline: 'Biete geheim um Schätze, Schilde und den Dieb – und weiche den Flüchen aus. Wer sein Geld klug einteilt, gewinnt.',
+  features: ['Dieb', 'Schild', 'Vorschau'],
 };
 
 const START_COINS = 100;
-const ROUNDS = 8;
-const TREASURES = [2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15];
-const CURSES = [-4, -6, -8];
+const ROUNDS = 9;
+const COINS_PER_POINT = 25;
+
+const TYPES = {
+  treasure: { emoji: '💎', kind: 'SCHATZ', accent: '#2ef2d6', desc: 'Höchstes Gebot gewinnt. Gleichstand: niemand bekommt ihn.' },
+  curse: { emoji: '💀', kind: 'FLUCH', accent: '#ff5470', desc: 'Alle zahlen ihr Gebot. Das niedrigste Gebot bekommt den Fluch.' },
+  shield: { emoji: '🛡️', kind: 'SCHILD', accent: '#ffe14d', desc: 'Wehrt den nächsten Fluch ab, der dich treffen würde.' },
+  thief: { emoji: '🦹', kind: 'DIEB', accent: '#ff4fd8', desc: 'Klaut den wertvollsten Schatz eines Mitspielers.' },
+};
 
 const RULES = [
-  `Jeder startet mit ${START_COINS} Münzen. Es werden ${ROUNDS} Gegenstände versteigert.`,
-  'Alle bieten gleichzeitig und geheim. Gebote werden danach aufgedeckt.',
-  'Schatz (+): Das höchste Gebot gewinnt und zahlt. Bieten mehrere gleich viel, geht der Schatz an niemanden und keiner zahlt.',
-  'Fluch (−): Alle zahlen ihr Gebot. Wer am wenigsten geboten hat, bekommt den Fluch (bei Gleichstand alle).',
-  'Am Ende gewinnt, wer die meisten Punkte hat. Bei Gleichstand entscheiden die übrigen Münzen.',
+  `Jeder startet mit ${START_COINS} Münzen. ${ROUNDS} Gegenstände werden versteigert – den nächsten siehst du schon vorher.`,
+  'Alle bieten gleichzeitig und geheim. Dann werden die Gebote aufgedeckt.',
+  '💎 Schatz, 🛡️ Schild, 🦹 Dieb: Das höchste Gebot gewinnt und zahlt. Bieten mehrere gleich hoch, bekommt niemand etwas und keiner zahlt.',
+  '💀 Fluch: Alle zahlen ihr Gebot. Wer am wenigsten geboten hat, bekommt den Fluch (bei Gleichstand alle).',
+  '🛡️ Schild: Blockt automatisch den nächsten Fluch, der dich treffen würde.',
+  '🦹 Dieb: Du klaust den wertvollsten Schatz, den ein Mitspieler besitzt.',
+  `Am Ende zählen deine Punkte plus 1 Bonuspunkt pro ${COINS_PER_POINT} übrige Münzen.`,
 ];
 
 export function start() {
@@ -26,62 +37,82 @@ export function start() {
 }
 
 function makeDeck() {
-  const treasures = shuffle(TREASURES).slice(0, ROUNDS - 2);
-  const curses = shuffle(CURSES).slice(0, 2);
-  return shuffle([...treasures, ...curses]);
+  const treasures = shuffle([3, 4, 5, 6, 7, 8, 9, 10, 12, 15]).slice(0, 5).map((v) => ({ type: 'treasure', value: v }));
+  const curses = shuffle([-4, -6, -8]).slice(0, 2).map((v) => ({ type: 'curse', value: v }));
+  const deck = shuffle([...treasures, ...curses, { type: 'shield', value: 0 }]);
+  // Der Dieb kommt frühestens in Runde 4, damit es etwas zu klauen gibt
+  deck.splice(randInt(3, deck.length), 0, { type: 'thief', value: 0 });
+  return deck;
 }
 
 function play(players) {
   const s = {
     setup: players,
-    players: players.map((p) => ({ ...p, coins: START_COINS, points: 0, items: [] })),
+    players: players.map((p) => ({ ...p, coins: START_COINS, points: 0, items: [], shields: 0 })),
     deck: makeDeck(),
     round: 1,
-    last: null,
+    lastMsg: null,
   };
   roundIntro(s);
 }
 
-const isCurse = (v) => v < 0;
 const fmt = (v) => (v > 0 ? `+${v}` : `−${Math.abs(v)}`);
+const current = (s) => s.deck[s.round - 1];
+const bonus = (p) => Math.floor(p.coins / COINS_PER_POINT);
 
-function itemCard(value) {
-  return h('div', { class: 'item-card' + (isCurse(value) ? ' curse' : '') },
-    h('div', { class: 'emoji' }, isCurse(value) ? '💀' : '💎'),
-    h('div', { class: 'muted' }, isCurse(value) ? 'Fluch' : 'Schatz'),
-    h('div', { class: 'value' + (isCurse(value) ? ' accent' : ' gold') }, `${fmt(value)} Punkte`));
+function itemTitle(item) {
+  if (item.type === 'treasure' || item.type === 'curse') return `${fmt(item.value)} Punkte`;
+  return TYPES[item.type].kind === 'SCHILD' ? 'Schutzschild' : 'Meisterdieb';
+}
+
+function itemCard(item) {
+  const t = TYPES[item.type];
+  return h('div', { class: 'item-card', style: { '--accent': t.accent } },
+    h('div', { class: 'emoji' }, t.emoji),
+    h('div', { class: 'kind' }, t.kind),
+    h('div', { class: 'value' }, itemTitle(item)),
+    h('div', { class: 'desc' }, t.desc));
+}
+
+function previewView(s) {
+  const nxt = s.deck[s.round];
+  if (!nxt) return h('div', { class: 'preview' }, '🏁 Letzter Gegenstand!');
+  return h('div', { class: 'preview' }, 'Als Nächstes: ', h('span', { class: 'chip', style: { color: TYPES[nxt.type].accent, borderColor: TYPES[nxt.type].accent } },
+    `${TYPES[nxt.type].emoji} ${TYPES[nxt.type].kind} ${nxt.type === 'treasure' || nxt.type === 'curse' ? fmt(nxt.value) : ''}`));
 }
 
 function standings(s) {
   return scoreboard(s.players,
     (p) => `${p.points} Pkt`,
-    (p) => h('span', {}, h('span', { class: 'coins' }, `${p.coins} 🪙`), p.items.length ? ` · Gegenstände: ${p.items.map(fmt).join(', ')}` : ''));
+    (p) => h('span', {},
+      h('span', { class: 'coins' }, `${p.coins} 🪙`),
+      p.shields ? ` · ${'🛡️'.repeat(p.shields)}` : '',
+      p.items.length ? ` · ${p.items.map(fmt).join(' ')}` : ''));
 }
 
 function roundIntro(s) {
-  const value = s.deck[s.round - 1];
   render(
     gameHeader(meta, `Runde ${s.round} von ${ROUNDS}`),
-    s.last ? lastRound(s) : null,
     h('div', { class: 'card' },
-      h('h3', {}, 'Jetzt wird versteigert'),
-      itemCard(value),
-      h('p', { class: 'muted', style: { textAlign: 'center' } },
-        isCurse(value) ? 'Alle zahlen ihr Gebot – das niedrigste Gebot bekommt den Fluch.' : 'Höchstes Gebot gewinnt – Gleichstand heißt: niemand bekommt ihn.'),
+      itemCard(current(s)),
+      previewView(s),
+      s.lastMsg ? h('p', { class: 'muted center' }, 'Letzte Runde: ', s.lastMsg) : null,
       h('div', { class: 'actions' },
-        h('button', { class: 'btn primary block', onclick: () => collect(s) }, 'Gebote abgeben'))),
-    h('div', { class: 'card', style: { marginTop: '16px' } },
-      h('h3', {}, 'Stand'),
-      standings(s)));
+        h('button', { class: 'btn primary block big', onclick: () => collect(s) }, 'Gebote abgeben'))),
+    h('div', { class: 'card' }, h('h3', {}, 'Stand'), standings(s)));
 }
 
 function askBid(s, player, submit) {
-  const value = s.deck[s.round - 1];
   const number = h('input', { type: 'number', min: 0, max: player.coins, value: 0, inputmode: 'numeric', 'aria-label': 'Gebot' });
   const range = h('input', { type: 'range', min: 0, max: player.coins, value: 0, 'aria-label': 'Gebot Schieberegler' });
   const error = h('p', { class: 'error' });
   range.addEventListener('input', () => { number.value = range.value; });
   number.addEventListener('input', () => { range.value = number.value; });
+  const quick = h('div', { class: 'bet-row' },
+    [0, 5, 10, 20, 35].filter((v) => v <= player.coins).map((v) => h('button', {
+      class: 'btn ghost bet-btn', type: 'button',
+      onclick: () => { number.value = v; range.value = v; sfx.coin(); },
+    }, v)));
 
   const confirm = () => {
     const bid = Number(number.value);
@@ -95,25 +126,34 @@ function askBid(s, player, submit) {
   return h('div', {},
     gameHeader(meta, `Runde ${s.round} von ${ROUNDS}`),
     h('div', { class: 'card' },
-      h('h3', {}, `${player.name}, dein geheimes Gebot`),
-      itemCard(value),
-      h('p', {}, 'Du hast ', h('span', { class: 'coins' }, `${player.coins} 🪙`), ` und ${player.points} Punkte.`),
+      h('h3', { class: 'center' }, h('span', { class: 'hl' }, player.name), ', dein geheimes Gebot'),
+      itemCard(current(s)),
+      previewView(s),
+      h('p', { class: 'center' }, 'Du hast ', h('span', { class: 'coins' }, `${player.coins} 🪙`), ` · ${player.points} Punkte`, player.shields ? ' · 🛡️ Schild aktiv' : ''),
+      quick,
       h('div', { class: 'bid-input' }, range, number),
       error,
-      h('button', { class: 'btn primary block', onclick: confirm }, 'Gebot verdeckt abgeben')));
+      h('button', { class: 'btn primary block big', onclick: confirm }, 'Gebot verdeckt abgeben')));
 }
 
 function botBid(p, s) {
-  const value = s.deck[s.round - 1];
+  const item = current(s);
   const roundsLeft = ROUNDS - s.round + 1;
-  if (isCurse(value)) {
-    // Ein wenig bieten, um dem Fluch auszuweichen
-    return Math.min(p.coins, randInt(0, Math.round(p.coins * 0.12)));
-  }
   const budget = p.coins / roundsLeft;
-  const factor = value / 7; // durchschnittlicher Schatzwert ~7
-  const bid = Math.round(budget * factor * (0.6 + Math.random() * 0.9));
-  return Math.max(0, Math.min(p.coins, bid));
+  const noise = () => 0.6 + Math.random() * 0.9;
+  let bid;
+  if (item.type === 'curse') {
+    bid = p.shields ? randInt(0, 2) : randInt(0, Math.round(p.coins * 0.14));
+  } else if (item.type === 'shield') {
+    const cursesLeft = s.deck.slice(s.round).filter((i) => i.type === 'curse').length;
+    bid = cursesLeft ? budget * 0.7 * noise() : randInt(0, 3);
+  } else if (item.type === 'thief') {
+    const loot = Math.max(0, ...s.players.filter((o) => o !== p).flatMap((o) => o.items.filter((v) => v > 0)));
+    bid = budget * (loot / 7) * noise();
+  } else {
+    bid = budget * (item.value / 7) * noise();
+  }
+  return Math.max(0, Math.min(p.coins, Math.round(bid)));
 }
 
 function collect(s) {
@@ -124,71 +164,109 @@ function collect(s) {
 }
 
 function resolve(s, bids) {
-  const value = s.deck[s.round - 1];
-  let receivers = [];
-  let message;
+  const item = current(s);
+  const ids = s.players.map((_, i) => i);
+  let good = [];
+  let bad = [];
+  let msg;
 
-  if (isCurse(value)) {
+  if (item.type === 'curse') {
     s.players.forEach((p, i) => { p.coins -= bids[i]; });
     const min = Math.min(...bids);
-    receivers = s.players.map((_, i) => i).filter((i) => bids[i] === min);
-    receivers.forEach((i) => { s.players[i].points += value; s.players[i].items.push(value); });
-    message = `💀 ${receivers.map((i) => s.players[i].name).join(' & ')} ${receivers.length > 1 ? 'bekommen' : 'bekommt'} den Fluch (${fmt(value)}). Alle haben ihr Gebot bezahlt.`;
+    const hit = ids.filter((i) => bids[i] === min);
+    const blocked = [];
+    hit.forEach((i) => {
+      const p = s.players[i];
+      if (p.shields) { p.shields--; blocked.push(p.name); }
+      else { p.points += item.value; p.items.push(item.value); bad.push(i); }
+    });
+    const parts = [];
+    if (bad.length) parts.push(`💀 ${bad.map((i) => s.players[i].name).join(' & ')} ${bad.length > 1 ? 'kassieren' : 'kassiert'} den Fluch (${fmt(item.value)}).`);
+    if (blocked.length) parts.push(`🛡️ ${blocked.join(' & ')} ${blocked.length > 1 ? 'blocken' : 'blockt'} ihn mit dem Schild!`);
+    msg = `${parts.join(' ')} Alle haben bezahlt.`;
   } else {
     const max = Math.max(...bids);
-    const top = s.players.map((_, i) => i).filter((i) => bids[i] === max);
-    if (max === 0) {
-      message = 'Niemand hat geboten – der Schatz verfällt.';
-    } else if (top.length > 1) {
-      message = `Gleichstand bei ${max} Münzen – der Schatz geht an niemanden, keiner zahlt.`;
-    } else {
+    const top = ids.filter((i) => bids[i] === max);
+    if (max === 0) msg = 'Niemand hat geboten – der Gegenstand verfällt.';
+    else if (top.length > 1) msg = `Gleichstand bei ${max} 🪙 – niemand bekommt ihn, keiner zahlt.`;
+    else {
       const w = s.players[top[0]];
       w.coins -= max;
-      w.points += value;
-      w.items.push(value);
-      receivers = top;
-      message = `💎 ${w.name} ersteigert den Schatz (${fmt(value)}) für ${max} Münzen.`;
+      good = top;
+      if (item.type === 'treasure') {
+        w.points += item.value;
+        w.items.push(item.value);
+        msg = `💎 ${w.name} ersteigert den Schatz (${fmt(item.value)}) für ${max} 🪙.`;
+      } else if (item.type === 'shield') {
+        w.shields++;
+        msg = `🛡️ ${w.name} sichert sich das Schild für ${max} 🪙.`;
+      } else {
+        let victim = null;
+        let loot = 0;
+        s.players.forEach((o) => {
+          if (o === w) return;
+          o.items.forEach((v) => { if (v > loot) { loot = v; victim = o; } });
+        });
+        if (victim) {
+          victim.items.splice(victim.items.indexOf(loot), 1);
+          victim.points -= loot;
+          w.items.push(loot);
+          w.points += loot;
+          bad = [s.players.indexOf(victim)];
+          msg = `🦹 ${w.name} zahlt ${max} 🪙 und klaut ${victim.name} den Schatz ${fmt(loot)}!`;
+        } else {
+          msg = `🦹 ${w.name} zahlt ${max} 🪙 – aber es gibt nichts zu klauen.`;
+        }
+      }
     }
   }
 
-  s.last = { round: s.round, value, bids: [...bids], receivers, message };
-  reveal(s);
+  s.lastMsg = msg;
+  reveal(s, bids, { good, bad, msg });
 }
 
-function lastRound(s) {
-  const { round, value, bids, receivers, message } = s.last;
-  return h('div', { class: 'card', style: { marginBottom: '16px' } },
-    h('h3', {}, `Aufgedeckt – Runde ${round} (${isCurse(value) ? 'Fluch' : 'Schatz'} ${fmt(value)})`),
-    h('div', { class: 'reveal-grid' },
-      s.players.map((p, i) => h('div', { class: 'reveal' + (receivers.includes(i) ? (isCurse(value) ? ' clash' : ' win') : '') },
-        h('div', { class: 'muted' }, p.name),
-        h('div', { class: 'num' }, bids[i]),
-        h('div', { class: 'muted' }, 'Münzen')))),
-    h('div', { class: 'result-banner' }, message));
-}
-
-function reveal(s) {
+function reveal(s, bids, { good, bad, msg }) {
+  const item = current(s);
   const isLast = s.round >= ROUNDS;
+  const slots = s.players.map((p, i) => h('div', { class: 'reveal-slot' },
+    h('div', { class: 'reveal-name' }, p.name),
+    flipCard([h('div', { class: 'num' }, bids[i]), h('span', { class: 'small' }, 'Münzen')])));
+  const grid = h('div', { class: 'reveal-grid' }, slots);
+  const banner = h('div', { class: 'result-banner' }, msg);
+  const stand = h('div', { class: 'card hidden' }, h('h3', {}, 'Stand'), standings(s));
+  const next = h('button', {
+    class: 'btn primary block big hidden',
+    onclick: () => {
+      if (isLast) return finish(s);
+      s.round++;
+      roundIntro(s);
+    },
+  }, isLast ? 'Endergebnis anzeigen' : 'Nächster Gegenstand →');
+
   render(
-    gameHeader(meta, `Runde ${s.round} von ${ROUNDS}`),
-    lastRound(s),
-    h('div', { class: 'card' }, h('h3', {}, 'Stand'), standings(s)),
-    h('div', { class: 'actions' },
-      h('button', {
-        class: 'btn primary block',
-        onclick: () => {
-          if (isLast) return finish(s);
-          s.round++;
-          roundIntro(s);
-        },
-      }, isLast ? 'Endergebnis anzeigen' : 'Nächster Gegenstand')));
+    gameHeader(meta, `Runde ${s.round} von ${ROUNDS} · ${TYPES[item.type].kind}`),
+    h('div', { class: 'card' }, h('h3', { class: 'center' }, `${TYPES[item.type].emoji} Gebote aufdecken`), grid, banner, h('div', { class: 'actions' }, next)),
+    stand);
+
+  (async () => {
+    await countdown('Gebote werden aufgedeckt');
+    await flipAll(grid, 320);
+    good.forEach((i) => slots[i].classList.add('win'));
+    bad.forEach((i) => slots[i].classList.add('bad'));
+    banner.classList.add('show');
+    if (bad.length && item.type === 'curse') sfx.curse();
+    else if (good.length) sfx.coin();
+    else sfx.lose();
+    stand.classList.remove('hidden');
+    next.classList.remove('hidden');
+  })();
 }
 
 function finish(s) {
   endScreen(meta, {
-    ranking: rank(s.players, (p) => p.points * 1000 + p.coins),
-    value: (p) => `${p.points} Pkt`,
-    sub: (p) => `${p.coins} Münzen übrig`,
+    ranking: rank(s.players, (p) => (p.points + bonus(p)) * 1000 + p.coins),
+    value: (p) => `${p.points + bonus(p)} Pkt`,
+    sub: (p) => `${p.points} Punkte + ${bonus(p)} Bonus (${p.coins} 🪙 übrig)`,
     onReplay: () => play(s.setup),
   });
 }

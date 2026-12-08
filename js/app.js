@@ -1,23 +1,27 @@
 import { h, render } from './common.js';
+import { sfx, isMuted, setMuted } from './fx.js';
 import * as bluff from './games/bluff.js';
-import * as logic from './games/logic.js';
+import * as poker from './games/poker.js';
 import * as auction from './games/auction.js';
+import * as logic from './games/logic.js';
 
-const games = [bluff, logic, auction];
+const games = [bluff, poker, auction, logic];
 
 function home() {
   render(
     h('section', { class: 'hero' },
-      h('div', { class: 'eyebrow' }, 'Strategie · Bluff · Logik'),
-      h('h1', {}, 'Willkommen in der ', h('span', { class: 'accent' }, 'Mind Arena')),
-      h('p', {}, 'Denkspiele im Stil von Reality-Gameshows. Spiel allein gegen den Computer oder mit Freunden abwechselnd am selben Gerät.')),
+      h('div', { class: 'eyebrow' }, 'Strategie · Bluff · Gedächtnis'),
+      h('h1', {}, 'Betritt die ', h('span', { class: 'glow-title' }, 'MIND ARENA')),
+      h('p', {}, 'Denkspiele mit Gameshow-Feeling. Spiel allein gegen den Computer oder mit Freunden abwechselnd am selben Gerät.')),
     h('section', { class: 'grid' },
-      games.map(({ meta }) => h('article', { class: 'card game-card' },
+      games.map(({ meta }) => h('article', { class: 'card game-card', style: { '--accent': meta.accent } },
+        meta.isNew ? h('span', { class: 'chip pink new-badge' }, 'NEU') : null,
         h('div', { class: 'icon' }, meta.icon),
         h('h3', {}, meta.title),
         h('span', { class: 'tag' }, meta.players),
         h('p', {}, meta.tagline),
-        h('a', { class: 'btn primary', href: `#/${meta.id}` }, 'Spielen')))));
+        h('div', { class: 'chips-row' }, (meta.features || []).map((f) => h('span', { class: 'chip cyan' }, f))),
+        h('a', { class: 'btn primary', href: `#/${meta.id}` }, '▶ Spielen')))));
 }
 
 function route() {
@@ -29,6 +33,15 @@ function route() {
   if (game) game.start();
   else home();
 }
+
+const soundBtn = document.getElementById('sound-toggle');
+const drawSound = () => { soundBtn.textContent = isMuted() ? '🔇' : '🔊'; };
+soundBtn.addEventListener('click', () => { setMuted(!isMuted()); drawSound(); sfx.select(); });
+drawSound();
+
+document.addEventListener('click', (e) => {
+  if (e.target.closest('.btn')) sfx.click();
+});
 
 window.addEventListener('hashchange', route);
 route();

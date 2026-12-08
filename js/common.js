@@ -1,10 +1,16 @@
-// Gemeinsame Hilfsfunktionen für alle Spiele
+// Gemeinsame Bausteine für alle Spiele
+import { sfx, confetti } from './fx.js';
 
 export function h(tag, attrs = {}, ...children) {
   const el = document.createElement(tag);
   for (const [key, value] of Object.entries(attrs || {})) {
     if (key === 'class') el.className = value;
-    else if (key === 'style' && typeof value === 'object') Object.assign(el.style, value);
+    else if (key === 'style' && typeof value === 'object') {
+      for (const [prop, v] of Object.entries(value)) {
+        if (prop.startsWith('--')) el.style.setProperty(prop, v);
+        else el.style[prop] = v;
+      }
+    }
     else if (key.startsWith('on') && typeof value === 'function') el.addEventListener(key.slice(2), value);
     else if (key === 'value') el.value = value;
     else if (value === true) el.setAttribute(key, '');
@@ -34,36 +40,47 @@ export function shuffle(arr) {
   return a;
 }
 
-export const BOT_NAMES = ['Mephisto', 'Lilith', 'Asmodi', 'Belial', 'Azazel', 'Luzifer'];
+export const BOT_NAMES = ['Nova', 'Pixel', 'Glitch', 'Vega', 'Byte', 'Neon'];
 
 export function gameHeader(meta, sub) {
   return h('div', { class: 'game-head' },
-    h('div', {},
-      h('h2', {}, `${meta.icon} ${meta.title}`),
-      sub ? h('div', { class: 'sub' }, sub) : null),
+    h('div', { class: 'game-title' },
+      h('span', { class: 'game-icon' }, meta.icon),
+      h('div', {},
+        h('h2', {}, meta.title),
+        sub ? h('div', { class: 'sub' }, sub) : null)),
     h('a', { href: '#/', class: 'back' }, '← Alle Spiele'));
 }
 
 function playerBadge(p) {
-  return h('span', { class: 'badge' }, p.bot ? 'Computer' : 'Mensch');
+  return h('span', { class: 'badge' + (p.bot ? ' bot' : '') }, p.bot ? 'CPU' : 'Mensch');
 }
 
 export function playerLabel(p) {
   return h('span', { class: 'who' }, p.name, playerBadge(p));
 }
 
-// Rangliste: main(p) = Wert rechts, sub(p) = kleine Zusatzzeile, highlight(p) = Gewinner markieren
 export function scoreboard(players, main, sub, highlight) {
+  const best = Math.max(...players.map((p) => Number.parseFloat(main(p)) || 0));
   return h('div', { class: 'scoreboard' },
-    players.map((p) => h('div', { class: 'score-row' + (highlight && highlight(p) ? ' win' : '') },
-      h('div', {},
-        playerLabel(p),
-        sub ? h('div', { class: 'sub' }, sub(p)) : null),
-      h('div', { class: 'val' }, main(p)))));
+    players.map((p) => h('div', {
+      class: 'score-row' + ((highlight ? highlight(p) : (Number.parseFloat(main(p)) || 0) === best && best > 0) ? ' lead' : ''),
+    },
+    h('div', {},
+      playerLabel(p),
+      sub ? h('div', { class: 'sub' }, sub(p)) : null),
+    h('div', { class: 'val' }, main(p)))));
 }
 
-// Startbildschirm eines Spiels: Spieler hinzufügen (Mensch oder Computer), Regeln lesen
-export function setupScreen({ meta, rules, min, max, onStart, note }) {
+export function flipCard(back, front = '?') {
+  return h('div', { class: 'flip' },
+    h('div', { class: 'flip-inner' },
+      h('div', { class: 'flip-front' }, front),
+      h('div', { class: 'flip-back' }, back)));
+}
+
+// Startbildschirm: Spieler (Mensch/Computer), optionale Einstellungen, Regeln
+export function setupScreen({ meta, rules, min, max, onStart, note, options = [] }) {
   let botCount = 0;
   const nextBotName = () => BOT_NAMES[botCount++ % BOT_NAMES.length];
   let humanCount = 0;
@@ -71,6 +88,7 @@ export function setupScreen({ meta, rules, min, max, onStart, note }) {
 
   const players = [{ name: nextHumanName(), bot: false }];
   if (min >= 2) players.push({ name: nextBotName(), bot: true });
+  const settings = Object.fromEntries(options.map((o) => [o.id, o.default]));
 
   const list = h('div', { class: 'player-list' });
   const error = h('p', { class: 'error' });
@@ -81,6 +99,7 @@ export function setupScreen({ meta, rules, min, max, onStart, note }) {
 
   function draw() {
     list.replaceChildren(...players.map((p, i) => h('div', { class: 'player-row' },
+      h('span', { class: 'avatar' + (p.bot ? ' bot' : '') }, p.bot ? '🤖' : i + 1),
       h('input', {
         type: 'text', value: p.name, maxlength: 16, 'aria-label': `Name von Spieler ${i + 1}`,
         oninput: (e) => { p.name = e.target.value; },
@@ -108,7 +127,7 @@ export function setupScreen({ meta, rules, min, max, onStart, note }) {
     if (players.length < min) return (error.textContent = `Mindestens ${min} Spieler nötig.`);
     if (!players.some((p) => !p.bot)) return (error.textContent = 'Mindestens ein Mensch muss mitspielen.');
     const cleaned = players.map((p, i) => ({ name: p.name.trim() || `Spieler ${i + 1}`, bot: p.bot }));
-    onStart(cleaned);
+    onStart(cleaned, { ...settings });
   }
 
   render(
@@ -117,26 +136,30 @@ export function setupScreen({ meta, rules, min, max, onStart, note }) {
       h('div', { class: 'card' },
         h('h3', {}, 'Wer spielt mit?'),
         h('p', { class: 'muted' }, 'Mehrere Menschen spielen abwechselnd am selben Gerät. Geheime Züge werden verdeckt eingegeben.'),
-        list, addBtn, error,
-        h('div', { class: 'actions' },
-          h('button', { class: 'btn primary block', onclick: start }, 'Spiel starten'))),
+        list, addBtn,
+        options.length ? h('div', { class: 'options' },
+          options.map((o) => h('label', { class: 'opt' },
+            h('span', {}, o.label),
+            h('select', { onchange: (e) => { settings[o.id] = e.target.value; } },
+              o.choices.map((c) => h('option', { value: c.value, selected: c.value === o.default }, c.label)))))) : null,
+        error,
+        h('button', { class: 'btn primary block big', onclick: start }, '▶ Spiel starten')),
       h('div', { class: 'card' },
-        h('p', {}, meta.tagline),
+        h('p', { class: 'lead-text' }, meta.tagline),
         note ? h('p', { class: 'muted' }, note) : null,
         h('details', { class: 'rules', open: true },
           h('summary', {}, 'Regeln'),
           h('ul', {}, rules.map((r) => h('li', {}, r)))))));
 }
 
-// Gerät an den nächsten Menschen weitergeben, damit niemand die geheime Wahl sieht
 export function handoff(meta, player, onReady) {
   render(
     gameHeader(meta),
     h('div', { class: 'card handoff' },
-      h('div', { class: 'big' }, '🙈'),
-      h('h2', {}, `Gib das Gerät an ${player.name}`),
+      h('div', { class: 'handoff-emoji' }, '🙈'),
+      h('h2', {}, 'Gib das Gerät an ', h('span', { class: 'hl' }, player.name)),
       h('p', { class: 'muted' }, 'Alle anderen schauen bitte weg.'),
-      h('button', { class: 'btn primary', onclick: onReady }, `Ich bin ${player.name} – los`)));
+      h('button', { class: 'btn primary big', onclick: onReady }, `Ich bin ${player.name} – los`)));
 }
 
 // Sammelt von allen Spielern eine geheime Entscheidung (Computer entscheiden sofort)
@@ -164,7 +187,6 @@ export function collectSecrets(meta, players, { ask, bot }, onDone) {
   next();
 }
 
-// Platzierungen mit geteilten Plätzen bei Gleichstand
 export function rank(players, scoreFn) {
   const sorted = [...players].sort((a, b) => scoreFn(b) - scoreFn(a));
   let place = 0;
@@ -176,25 +198,28 @@ export function rank(players, scoreFn) {
   });
 }
 
-export function endScreen(meta, { title, text, ranking, value, sub, onReplay }) {
+export function endScreen(meta, { title, text, ranking, value, sub, onReplay, extra, humanWon }) {
   const winners = ranking.filter((r) => r.place === 1).map((r) => r.player);
   const medal = (place) => (place === 1 ? '🥇' : place === 2 ? '🥈' : place === 3 ? '🥉' : `${place}.`);
+  const won = humanWon ?? winners.some((w) => !w.bot);
   render(
     gameHeader(meta, 'Spiel beendet'),
-    h('div', { class: 'card' },
+    h('div', { class: 'card end' },
       h('div', { class: 'podium' },
-        h('div', { class: 'trophy' }, '🏆'),
-        h('h1', {}, title || (winners.length > 1
+        h('div', { class: 'trophy' }, won ? '🏆' : '🤖'),
+        h('h1', { class: 'glow-title' }, title || (winners.length > 1
           ? `Gleichstand: ${winners.map((w) => w.name).join(' & ')}`
           : `${winners[0].name} gewinnt!`)),
-        text ? h('p', { class: 'muted' }, text) : null),
+        text ? h('p', { class: 'muted' }, text) : null,
+        extra || null),
       ranking.length > 1 ? h('div', { class: 'scoreboard' },
-        ranking.map(({ player, place }) => h('div', { class: 'score-row' + (place === 1 ? ' win' : '') },
+        ranking.map(({ player, place }) => h('div', { class: 'score-row' + (place === 1 ? ' lead' : '') },
           h('div', {},
             h('span', { class: 'who' }, medal(place), ' ', player.name, playerBadge(player)),
             sub ? h('div', { class: 'sub' }, sub(player)) : null),
           h('div', { class: 'val' }, value(player))))) : null,
       h('div', { class: 'actions' },
-        h('button', { class: 'btn primary', onclick: onReplay }, 'Nochmal spielen'),
+        h('button', { class: 'btn primary', onclick: onReplay }, '↻ Nochmal spielen'),
         h('a', { class: 'btn ghost', href: '#/' }, 'Anderes Spiel'))));
+  if (won) { confetti(); sfx.win(); } else sfx.lose();
 }
