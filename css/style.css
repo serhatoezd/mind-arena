@@ -422,6 +422,22 @@ button.eq-tile { cursor: pointer; }
   .link-stone { inset: 8%; font-size: 1.15rem; }
 }
 
+/* Mind Path */
+.path-status { text-align: center; font-weight: 600; min-height: 3em; margin: 6px 0 10px; }
+.path-board { display: grid; grid-template-columns: repeat(var(--size), minmax(0, 1fr)); gap: 5px; max-width: calc(var(--size) * 70px); margin: 0 auto; }
+.path-cell { aspect-ratio: 1; padding: 0; border-radius: 8px; border: 1px solid var(--line); background: rgba(255, 255, 255, .07); color: #0b0b10; font: inherit; font-weight: 800; font-size: 1.1rem; cursor: pointer; touch-action: manipulation; }
+.path-cell.lit { background: #5aa9e6; border-color: #5aa9e6; }
+.path-cell.ok { background: #3ccf8e; border-color: #3ccf8e; }
+.path-cell.bad { background: #f06a6a; border-color: #f06a6a; }
+.path-actions { justify-content: center; }
+@media (max-width: 540px) {
+  .card.path-card { margin-inline: -10px; padding-inline: 6px; }
+  .path-board { gap: 3px; }
+  .path-cell { border-radius: 6px; font-size: .95rem; }
+  .nav { justify-content: center; }
+  .nav a { padding-inline: 5px; font-size: .76rem; }
+}
+
 /* Auction */
 .item-card {
   text-align: center; padding: 24px; border-radius: 20px; position: relative;

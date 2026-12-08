@@ -3,7 +3,7 @@ import { countdown, flipAll, sfx, sleep } from '../fx.js';
 
 export const meta = {
   id: 'mindpoker',
-  icon: '🧠',
+  icon: '♠︎',
   accent: '#ff4fd8',
   title: 'Mind Poker',
   players: '2–6 Spieler',

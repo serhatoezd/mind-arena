@@ -3,9 +3,10 @@ import { sfx, isMuted, setMuted } from './fx.js';
 import * as poker from './games/poker.js';
 import * as math from './games/math.js';
 import * as link from './games/link.js';
+import * as path from './games/path.js';
 
 // Zahlen-Bluff, Auktion und Code-Knacker (js/games/) sind ausgeblendet, bis sie überarbeitet sind
-const games = [poker, math, link];
+const games = [poker, math, link, path];
 
 function home() {
   render(
