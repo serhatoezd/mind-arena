@@ -114,7 +114,7 @@ export const TASKS = {
     const total = 18 + step * 5;
     const right = randInt(6, 9 + step * 2);
     const list = shuffle([...Array(right).fill('●'), ...Array.from({ length: total - right }, () => pick(others))]);
-    return { title: 'Wie viele volle Kreise?', titleShape: '●', text: list.join(' '), small: true, options: near(right, count, 2), right };
+    return { title: 'Wie viele volle Kreise', titleShape: '●', text: list.join(' '), small: true, options: near(right, count, 2), right };
   },
   series(step, count) {
     const from = randInt(2, 12 + step * 4);
@@ -250,7 +250,7 @@ const shapes = (text) => h('div', { class: 'speed-shapes', role: 'img', 'aria-la
 
 const question = (task) => [
   h('div', { class: 'speed-title' }, task.title,
-    task.titleShape ? [' ', h('span', { class: `title-shape ${SHAPE_CLASS[task.titleShape]}`, 'aria-hidden': 'true' })] : null),
+    task.titleShape ? [' ', h('span', { class: `title-shape ${SHAPE_CLASS[task.titleShape]}`, 'aria-hidden': 'true' }), '?'] : null),
   task.small ? shapes(task.text)
     : task.text ? h('div', { class: 'speed-text', style: task.color ? { color: task.color } : {} }, task.text) : null,
 ];
