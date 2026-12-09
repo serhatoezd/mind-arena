@@ -68,10 +68,7 @@ input:focus, select:focus { border-color: var(--red); outline: 2px solid var(--r
 .reveal-slot.win .flip-back { box-shadow: none; }
 .result-banner { background: var(--card-2); }
 
-.pot, .pot.jackpot { background: radial-gradient(circle at 50% 0%, rgba(242, 193, 78, .18), var(--card)); border-color: var(--yellow); }
-.pot.jackpot { border-color: var(--red); animation: none; }
-.item-card { box-shadow: none; }
-.item-card .emoji, .podium .trophy { filter: none; }
+.podium .trophy { filter: none; }
 
 /* Gedächtnis-Poker (gab es in der ersten Version noch nicht) */
 .pcard.back { background: repeating-linear-gradient(45deg, #8f1424 0 8px, #6d0f1c 8px 16px); border-color: var(--red); }

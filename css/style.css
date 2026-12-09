@@ -265,27 +265,6 @@ details.rules li { margin: 7px 0; }
 .result-banner.static { opacity: 1; transform: none; transition: none; }
 .hidden { visibility: hidden; }
 
-/* Pot (Bluff) */
-.pot { text-align: center; padding: 18px; border-radius: 18px; border: 1px solid rgba(46, 242, 214, .4); background: radial-gradient(circle at 50% 0%, rgba(46, 242, 214, .18), transparent 70%); }
-.pot-label { letter-spacing: 3px; font-weight: 800; color: var(--cyan); font-size: .8rem; }
-.pot-value { font-family: var(--font-display); font-size: 3.4rem; font-weight: 900; line-height: 1.05; color: var(--cyan); text-shadow: var(--glow-cyan); }
-.pot.jackpot { border-color: var(--pink); background: radial-gradient(circle at 50% 0%, rgba(255, 79, 216, .25), transparent 70%); animation: pulse 1.4s infinite; }
-.pot.jackpot .pot-label, .pot.jackpot .pot-value { color: var(--pink); text-shadow: var(--glow-pink); }
-@keyframes pulse { 50% { box-shadow: 0 0 34px rgba(255, 79, 216, .45); } }
-
-/* Number cards */
-.hand { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 18px 0; }
-.num-card {
-  width: 64px; height: 92px; border-radius: 12px; border: 2px solid var(--line); cursor: pointer;
-  background: linear-gradient(160deg, var(--card-2), var(--card-solid)); color: var(--text);
-  font-family: var(--font-display); font-size: 1.9rem; font-weight: 900; transition: transform .15s, border-color .15s, box-shadow .15s;
-}
-.num-card:hover { transform: translateY(-5px); border-color: var(--cyan); }
-.num-card.selected { border-color: var(--cyan); transform: translateY(-10px); box-shadow: var(--glow-cyan); color: var(--cyan); }
-.mini-hand { display: inline-flex; gap: 3px; flex-wrap: wrap; margin-top: 4px; }
-.mini-card { width: 20px; height: 26px; border-radius: 5px; font-size: .75rem; font-weight: 800; display: grid; place-items: center; background: var(--card-2); border: 1px solid var(--line); }
-.mini-card.used { opacity: .22; }
-
 /* Playing cards (Poker) */
 .pcard {
   width: 74px; height: 104px; border-radius: 10px; background: #fbf8ff; color: #1b1238; position: relative; flex: none;
@@ -467,22 +446,6 @@ button.eq-tile { cursor: pointer; }
   .nav a { font-size: .82rem; padding-inline: 8px; }
   .speed-answer { font-size: 1.2rem; }
 }
-
-/* Auction */
-.item-card {
-  text-align: center; padding: 24px; border-radius: 20px; position: relative;
-  border: 2px solid var(--accent); background: radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--accent) 25%, transparent), transparent 75%);
-  box-shadow: 0 0 30px color-mix(in srgb, var(--accent) 25%, transparent);
-}
-.item-card .emoji { font-size: 3.2rem; filter: drop-shadow(0 0 12px var(--accent)); }
-.item-card .kind { letter-spacing: 3px; font-weight: 800; font-size: .8rem; color: var(--accent); }
-.item-card .value { font-family: var(--font-display); font-size: 2.3rem; font-weight: 900; color: var(--accent); }
-.item-card .desc { color: var(--muted); font-size: .92rem; }
-.preview { display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--muted); font-size: .9rem; margin-top: 12px; }
-.bid-input { display: flex; gap: 10px; align-items: center; margin: 14px 0; }
-.bid-input input[type="range"] { flex: 1; accent-color: var(--cyan); }
-.bid-input input[type="number"] { width: 110px; }
-.coins { color: var(--yellow); font-weight: 800; }
 
 /* End */
 .podium { text-align: center; padding: 16px 0 6px; }

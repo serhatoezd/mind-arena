@@ -40,5 +40,4 @@ Kein Build-Schritt nötig – die Seite läuft direkt auf GitHub Pages.
 ## Geplant
 
 - Online-Modus mit Raumcodes (jeder spielt am eigenen Gerät)
-- Zahlen-Bluff, Auktion und Code-Knacker überarbeiten und wieder einblenden
 - Weitere Spiele
