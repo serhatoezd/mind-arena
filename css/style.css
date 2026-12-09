@@ -428,6 +428,8 @@ button.eq-tile { cursor: pointer; }
 .speed-locked { color: var(--danger); font-size: .85rem; }
 .speed-question, .speed-middle { text-align: center; }
 .speed-title { font-weight: 700; }
+.title-shape { display: inline-block; width: 20px; height: 20px; vertical-align: -3px; box-sizing: border-box; }
+.title-shape.full { border-radius: 50%; background: var(--text); }
 .speed-text { font-size: 1.9rem; font-weight: 800; line-height: 1.3; }
 .speed-shapes { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; max-width: 320px; margin: 8px auto 0; }
 .speed-shapes span { width: 20px; height: 20px; box-sizing: border-box; }
@@ -436,12 +438,6 @@ button.eq-tile { cursor: pointer; }
 .speed-shapes .target { border-radius: 50%; border: 3px solid var(--text); background: radial-gradient(circle, var(--text) 0 4px, transparent 4.5px); }
 .speed-shapes .square { background: var(--text); }
 .speed-shapes .diamond { background: var(--text); transform: rotate(45deg) scale(.78); }
-.speed-shapes .ringsq { border: 3px solid var(--text); }
-.speed-shapes .sqtarget { border: 3px solid var(--text); background: linear-gradient(var(--text), var(--text)) center / 6px 6px no-repeat; }
-.speed-shapes .ringdia { border: 3px solid var(--text); transform: rotate(45deg) scale(.7); }
-.speed-shapes .diatarget { border: 3px solid var(--text); background: linear-gradient(var(--text), var(--text)) center / 5px 5px no-repeat; transform: rotate(45deg) scale(.7); }
-.speed-shapes .tri { background: var(--text); clip-path: polygon(50% 4%, 96% 92%, 4% 92%); }
-.speed-shapes .tridown { background: var(--text); clip-path: polygon(4% 8%, 96% 8%, 50% 96%); }
 .speed-answers { display: flex; gap: 8px; }
 .speed-answer { flex: 1; min-width: 0; height: 72px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255, 255, 255, .08); color: var(--text); font: inherit; font-size: 1.4rem; font-weight: 800; cursor: pointer; touch-action: none; user-select: none; }
 .speed-answer:disabled { opacity: .35; cursor: default; }
