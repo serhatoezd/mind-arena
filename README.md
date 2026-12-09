@@ -34,6 +34,7 @@ Dann <http://localhost:5173> im Browser öffnen.
 - `js/common.js` – gemeinsame Bausteine (Spieler-Setup, Geräteübergabe, Rangliste)
 - `js/fx.js` – Effekte (Sound, Countdown, Aufdecken, Konfetti)
 - `js/games/` – ein Modul pro Spiel
+- `tests/` – automatische Tests für Aufgaben, Poker-Wertung, Rechen-Logik und Wege-Suche (`npm test`, braucht nur Node)
 
 Kein Build-Schritt nötig – die Seite läuft direkt auf GitHub Pages.
 
