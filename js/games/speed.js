@@ -151,7 +151,7 @@ export const TASKS = {
       ['●', 'Kreise', ['○', '◉', '■', '◆']],
       ['■', 'Quadrate', ['□', '▣', '●', '◆']],
       ['◆', 'Rauten', ['◇', '◈', '■', '●']],
-      ['▲', 'Dreiecke', ['△', '▽', '■', '●']],
+      ['▲', 'Dreiecke', ['▽', '■', '●', '◆']],
     ];
     // Nie zweimal dieselbe Form hintereinander
     const [shape, name, decoys] = pick(sets.filter((x) => x[0] !== lastShape));
@@ -307,7 +307,10 @@ function finish(s) {
 
 // ---------- Darstellung ----------
 // Formen selbst zeichnen: Schriftzeichen wären je nach Gerät unterschiedlich groß
-const SHAPE_CLASS = { '●': 'full', '○': 'ring', '◉': 'target', '■': 'square', '◆': 'diamond' };
+const SHAPE_CLASS = {
+  '●': 'full', '○': 'ring', '◉': 'target', '■': 'square', '◆': 'diamond',
+  '□': 'ringsq', '▣': 'sqtarget', '◇': 'ringdia', '◈': 'diatarget', '▲': 'tri', '▽': 'tridown',
+};
 const shapes = (text) => h('div', { class: 'speed-shapes', role: 'img', 'aria-label': text },
   text.split(' ').map((c) => h('span', { class: SHAPE_CLASS[c] })));
 
