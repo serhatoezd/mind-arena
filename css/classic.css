@@ -37,8 +37,7 @@ body {
 .site-header { background: rgba(11, 11, 16, .85); }
 .logo { letter-spacing: .5px; }
 .logo b { color: var(--red); }
-.logo-mark { width: auto; height: auto; transform: none; background: none; }
-.logo-mark::before { content: "🧠"; }
+.logo-mark { display: none; }
 .nav a.active { color: var(--text); background: var(--card); border-color: transparent; box-shadow: none; }
 
 .glow-title { background: none; color: var(--red); filter: none; }

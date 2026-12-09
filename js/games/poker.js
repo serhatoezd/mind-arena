@@ -155,7 +155,7 @@ function roundIntro(s) {
   render(
     gameHeader(meta, `Runde ${s.round} von ${s.rounds}`),
     h('div', { class: 'card center' },
-      h('h3', {}, `🧠 Gleich erscheinen ${GRID_SIZE} Karten`),
+      h('h3', {}, `Gleich erscheinen ${GRID_SIZE} Karten`),
       h('p', { class: 'muted' }, `Du hast ${s.memo} Sekunden, um sie dir samt Platznummer zu merken. Danach kommen 3 offene Karten, und du wählst 2 der gemerkten dazu. Alle schauen hin!`),
       h('button', { class: 'btn primary big', onclick: () => memorize(s) }, 'Bereit – zeig die Karten!')),
     h('div', { class: 'card' }, h('h3', {}, 'Punkte'), standings(s)));

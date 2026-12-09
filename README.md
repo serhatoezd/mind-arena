@@ -1,4 +1,4 @@
-# 🧠 Mind Arena
+# Mind Arena
 
 Spiele für Gedächtnis, Rechnen und Logik – allein gegen den Computer oder mit mehreren Leuten abwechselnd am selben Gerät.
 
