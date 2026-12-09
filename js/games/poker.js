@@ -1,5 +1,5 @@
 import { h, render, setupScreen, collectSecrets, gameHeader, scoreboard, endScreen, rank, shuffle, flipCard } from '../common.js';
-import { countdown, flipAll, sfx, sleep } from '../fx.js';
+import { flipAll, sfx, sleep } from '../fx.js';
 
 export const meta = {
   id: 'mindpoker',
@@ -301,7 +301,6 @@ function showdown(s, winners, msg, optimal) {
     h('div', { class: 'card' }, h('h3', {}, 'Punkte'), standings(s)));
 
   (async () => {
-    await countdown('Showdown');
     for (let i = 0; i < players.length; i++) {
       const p = players[i];
       await flipAll(rows[i], 200);
