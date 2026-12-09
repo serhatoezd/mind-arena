@@ -124,7 +124,7 @@ export const TASKS = {
   },
   // Welche Zahl passt nicht zu den anderen?
   odd(step, count) {
-    const kinds = ['parity', 'multiple'];
+    const kinds = ['parity'];
     if (step >= 2) kinds.push('square');
     const kind = pick(kinds);
     const same = new Set();
@@ -134,12 +134,6 @@ export const TASKS = {
       while (same.size < count - 1) same.add(randInt(2, 30 + step * 15) * 2 + (even ? 0 : 1));
       do { outlier = randInt(2, 30 + step * 15) * 2 + (even ? 1 : 0); } while (same.has(outlier));
       return { title: even ? 'Welche Zahl ist ungerade?' : 'Welche Zahl ist gerade?', text: '', options: shuffle([...same, outlier]), right: outlier };
-    }
-    if (kind === 'multiple') {
-      const k = randInt(3, 6 + step);
-      while (same.size < count - 1) same.add(k * randInt(2, 9 + step * 3));
-      do { outlier = k * randInt(2, 9 + step * 3) + randInt(1, k - 1); } while (same.has(outlier));
-      return { title: `Welche Zahl gehört nicht zur ${k}er-Reihe?`, text: '', options: shuffle([...same, outlier]), right: outlier };
     }
     while (same.size < count - 1) same.add(randInt(3, 12 + step) ** 2);
     do { outlier = randInt(10, 150); } while (same.has(outlier) || Number.isInteger(Math.sqrt(outlier)));
@@ -168,7 +162,7 @@ export const TASKS = {
     const e = randInt(2, 5);
     const build = (next) => {
       const list = [from];
-      for (let i = 0; i < 5; i++) list.push(next(list[i], i, list));
+      for (let i = 0; i < 4; i++) list.push(next(list[i], i, list));
       return list;
     };
     const patterns = [
