@@ -7,7 +7,7 @@ export const meta = {
   accent: '#ff4fd8',
   title: 'Mind Poker',
   players: '2–6 Spieler',
-  tagline: 'Merk dir 24 Karten, bevor sie verschwinden. Dann kommen 3 offene Karten – wähle aus dem Gedächtnis verdeckt 2 dazu.',
+  tagline: 'Merk dir 12 Karten, bevor sie verschwinden. Dann kommen 3 offene Karten – wähle aus dem Gedächtnis verdeckt 2 dazu.',
   features: ['Merken', 'Geheime Wahl', 'Punkte sammeln'],
   isNew: true,
 };
@@ -15,9 +15,9 @@ export const meta = {
 const SUITS = ['♠', '♥', '♦', '♣'];
 const RANK_LABEL = { 11: 'B', 12: 'D', 13: 'K', 14: 'A' };
 const HAND_NAMES = ['Höchste Karte', 'Paar', 'Zwei Paare', 'Drilling', 'Straße', 'Flush', 'Full House', 'Vierling', 'Straight Flush'];
-const GRID_SIZE = 24;
+const GRID_SIZE = 12;
 // Mit welcher Wahrscheinlichkeit sich der Computer eine Karte merkt, je nach Merkzeit
-const BOT_MEMORY = { 60: 0.45, 45: 0.35, 30: 0.25 };
+const BOT_MEMORY = { 30: 0.45, 20: 0.35, 12: 0.25 };
 
 const RULES = [
   `Jede Runde liegen ${GRID_SIZE} nummerierte Karten offen – nur für begrenzte Zeit. Merk dir, welche Karte wo liegt!`,
@@ -30,10 +30,10 @@ const RULES = [
 ];
 
 const OPTIONS = [
-  { id: 'memo', label: 'Merkzeit', default: '45', choices: [
-    { value: '60', label: '60 Sekunden – entspannt' },
-    { value: '45', label: '45 Sekunden – normal' },
-    { value: '30', label: '30 Sekunden – Profi' },
+  { id: 'memo', label: 'Merkzeit', default: '20', choices: [
+    { value: '30', label: '30 Sekunden – entspannt' },
+    { value: '20', label: '20 Sekunden – normal' },
+    { value: '12', label: '12 Sekunden – Profi' },
   ] },
   { id: 'rounds', label: 'Runden', default: '6', choices: [
     { value: '4', label: '4 Runden – kurz' },
@@ -114,7 +114,18 @@ function memoGrid(s, face, { picked, onPick } = {}) {
     ...(onPick ? { type: 'button', 'aria-label': `Platz ${i + 1}`, 'aria-pressed': String(picked.has(i)), onclick: () => onPick(i) } : {}),
   }, face(c, i), h('span', { class: 'nr' }, i + 1))));
 }
-const boardCards = (s) => h('div', { class: 'card-row' }, s.board.map((c) => pcard(c)));
+// Mit deal: die Karten werden nacheinander ausgeteilt
+const boardCards = (s, deal = false) => {
+  const row = h('div', { class: 'card-row' }, s.board.map((c) => pcard(c)));
+  if (deal) {
+    [...row.children].forEach((card, i) => {
+      card.classList.add('dealt');
+      card.style.setProperty('--i', i);
+      setTimeout(() => { if (card.isConnected) sfx.flip(); }, 150 + i * 450);
+    });
+  }
+  return row;
+};
 const places = (pair) => `Platz ${pair[0] + 1} + ${pair[1] + 1}`;
 
 // ---------- Spielablauf ----------
@@ -165,16 +176,7 @@ async function memorize(s) {
   requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.transform = 'scaleX(0)'; }));
   await Promise.race([sleep(s.memo * 1000), skipped]);
   if (!row.isConnected) return; // Spiel wurde inzwischen verlassen
-  skipBtn.disabled = true;
-  bar.style.transition = 'none';
-  bar.style.transform = 'scaleX(0)';
   sfx.curse();
-  const hidden = memoGrid(s, () => backCard());
-  row.replaceWith(hidden);
-  label.textContent = 'VERDECKT – HAST DU SIE DIR GEMERKT?';
-  await sleep(1200);
-  if (!hidden.isConnected) return;
-  sfx.flip();
   collect(s);
 }
 
@@ -207,7 +209,7 @@ function askChoice(s, player, submit) {
     gameHeader(meta, `Runde ${s.round} von ${s.rounds}`),
     h('div', { class: 'card' },
       h('h3', { class: 'center' }, h('span', { class: 'hl' }, player.name), ', wähle geheim 2 verdeckte Karten'),
-      h('div', { class: 'board-zone' }, h('div', { class: 'label' }, 'GEMEINSCHAFTSKARTEN'), boardCards(s)),
+      h('div', { class: 'board-zone' }, h('div', { class: 'label' }, 'GEMEINSCHAFTSKARTEN'), boardCards(s, true)),
       gridBox,
       confirm));
 }

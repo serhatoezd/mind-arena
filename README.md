@@ -8,7 +8,7 @@ Spiele für Gedächtnis, Rechnen und Logik – allein gegen den Computer oder mi
 
 | Spiel | Spieler | Worum geht's |
 |---|---|---|
-| ♠️ **Mind Poker** | 2–6 | 24 Karten merken, dann 3 offene Gemeinschaftskarten, aus dem Gedächtnis verdeckt 2 Karten dazu wählen; die beste Hand bekommt den Punkt. |
+| ♠️ **Mind Poker** | 2–6 | 12 Karten merken, dann 3 offene Gemeinschaftskarten, aus dem Gedächtnis verdeckt 2 Karten dazu wählen; die beste Hand bekommt den Punkt. |
 | 🧮 **Mind Math** | 1–4 | Eine geheime Rechnung finden; jeder Tipp zeigt, welche Zeichen stimmen. 3 Stufen. |
 | 🔗 **Mind Link** | 2 | Steine so legen, dass sich alle Paare noch verbinden lassen; bei „Unmöglich!“ muss der Gegner die Wege zeichnen. 3 Stufen mit 6–9 Farben, wechselnde Formen. |
 | 👣 **Mind Path** | 1–4 | Einen kurz aufleuchtenden Weg aus dem Gedächtnis nachtippen; er wird länger und schneller, alle 3 Runden wächst das Feld (bis 8×8, später schräg und mit Sprüngen). |

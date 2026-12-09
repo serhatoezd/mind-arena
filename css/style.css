@@ -282,10 +282,12 @@ details.rules li { margin: 7px 0; }
 .pcard.pickable:hover { transform: translateY(-6px); }
 .pcard.picked { border-color: var(--cyan); transform: translateY(-12px); box-shadow: 0 0 24px rgba(46, 242, 214, .7); }
 .pcard.dim { opacity: .35; }
+.pcard.dealt { animation: deal .5s cubic-bezier(.2, .8, .3, 1) both; animation-delay: calc(var(--i) * .45s); }
+@keyframes deal { from { opacity: 0; transform: translate(-70px, -50px) rotate(-14deg) scale(.6); } to { opacity: 1; transform: none; } }
 .pcard.sm { width: 50px; height: 70px; }
 .pcard.sm .r { font-size: 1.15rem; } .pcard.sm .s { font-size: 1rem; }
 .card-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 14px 0; }
-.memo-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px 8px; max-width: 420px; margin: 14px auto; }
+.memo-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 8px; max-width: 300px; margin: 14px auto; }
 .memo-cell { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 button.memo-cell { padding: 0; border: none; background: none; cursor: pointer; font: inherit; color: inherit; }
 .memo-cell .pcard { width: 100%; height: auto; aspect-ratio: 5 / 7; }
