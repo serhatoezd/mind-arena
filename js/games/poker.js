@@ -15,6 +15,28 @@ export const meta = {
 const SUITS = ['♠', '♥', '♦', '♣'];
 const RANK_LABEL = { 11: 'B', 12: 'D', 13: 'K', 14: 'A' };
 const HAND_NAMES = ['Höchste Karte', 'Paar', 'Zwei Paare', 'Drilling', 'Straße', 'Flush', 'Full House', 'Vierling', 'Straight Flush'];
+const RANK_NAME = { 11: 'Bube', 12: 'Dame', 13: 'König', 14: 'Ass' };
+const rankName = (r) => RANK_NAME[r] || String(r);
+// Wie viele Werte der Hand zur Hauptkombination gehören (Paar: 1, Zwei Paare: 2 …); der Rest sind Beikarten
+const MAIN_GROUPS = { 1: 1, 2: 2, 3: 1, 6: 2, 7: 1 };
+
+// Erklärt, warum der Sieger gewonnen hat, wenn ein anderer dieselbe Handart hatte
+export function tieNote(winner, players) {
+  const rivals = players.filter((p) => p !== winner && p.score[0] === winner.score[0]);
+  if (!rivals.length) return '';
+  const rival = rivals.reduce((b, p) => (compare(p.score, b.score) > 0 ? p : b));
+  let i = 1;
+  while (i < winner.score.length && winner.score[i] === rival.score[i]) i++;
+  if (i >= winner.score.length) return '';
+  const w = rankName(winner.score[i]);
+  const o = rankName(rival.score[i]);
+  const kind = winner.score[0];
+  const main = MAIN_GROUPS[kind];
+  if (kind === 4 || kind === 8) return ` Entscheidend: höhere Straße (${w} gegen ${o}).`;
+  if (main && i <= main) return ` Entscheidend: höheres ${HAND_NAMES[kind]} (${w} gegen ${o}).`;
+  return ` Entscheidend: höhere ${main ? 'Beikarte' : 'Karte'} ${w} (${rival.name}: ${o}).`;
+}
+
 const GRID_SIZE = 12;
 // Mit welcher Wahrscheinlichkeit sich der Computer eine Karte merkt, je nach Merkzeit
 const BOT_MEMORY = { 30: 0.45, 20: 0.35, 12: 0.25 };
@@ -242,7 +264,7 @@ function resolve(s, choices) {
   const handName = HAND_NAMES[top[0]];
   const msg = winners.length > 1
     ? `Gleichstand! ${winners.map((w) => w.name).join(' & ')} (${handName}) bekommen je 1 Punkt.`
-    : `${winners[0].name} gewinnt mit ${handName} und bekommt 1 Punkt!`;
+    : `${winners[0].name} gewinnt mit ${handName} und bekommt 1 Punkt!${tieNote(winners[0], s.players)}`;
   showdown(s, winners, msg, optimal);
 }
 
