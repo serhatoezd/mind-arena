@@ -120,7 +120,16 @@ export function setupScreen({ meta, rules, min, max, onStart, note, options = []
         onclick: () => { players.splice(i, 1); draw(); },
       }, '✕'))));
     addBtn.disabled = players.length >= max;
+    // Computer-Stärke nur zeigen, wenn mindestens ein Computer mitspielt
+    optionRows.forEach(({ o, row }) => { row.style.display = o.id === 'bot' && !players.some((p) => p.bot) ? 'none' : ''; });
   }
+  const optionRows = options.map((o) => ({
+    o,
+    row: h('label', { class: 'opt' },
+      h('span', {}, o.label),
+      h('select', { onchange: (e) => { settings[o.id] = e.target.value; } },
+        o.choices.map((c) => h('option', { value: c.value, selected: c.value === o.default }, c.label)))),
+  }));
   draw();
 
   function start() {
@@ -137,11 +146,7 @@ export function setupScreen({ meta, rules, min, max, onStart, note, options = []
         h('h3', {}, 'Wer spielt mit?'),
         h('p', { class: 'muted' }, 'Mehrere Menschen spielen abwechselnd am selben Gerät. Geheime Züge werden verdeckt eingegeben.'),
         list, addBtn,
-        options.length ? h('div', { class: 'options' },
-          options.map((o) => h('label', { class: 'opt' },
-            h('span', {}, o.label),
-            h('select', { onchange: (e) => { settings[o.id] = e.target.value; } },
-              o.choices.map((c) => h('option', { value: c.value, selected: c.value === o.default }, c.label)))))) : null,
+        options.length ? h('div', { class: 'options' }, optionRows.map(({ row }) => row)) : null,
         error,
         h('button', { class: 'btn primary block big', onclick: start }, '▶ Spiel starten')),
       h('div', { class: 'card' },

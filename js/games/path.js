@@ -35,6 +35,7 @@ const RULES = [
   'Tippe den Weg in der richtigen Reihenfolge nach.',
   `Jeder hat ${LIVES} Leben. Ein falsches Feld kostet eines.`,
   'Es wird immer schwerer: Die Wege werden länger und schneller. Ab Runde 4 wächst das Feld auf 6×6, ab Runde 7 auf 7×7 (auch schräg), ab Runde 10 auf 8×8 (mit Sprüngen).',
+  'Schwierigkeit: Leicht hat den normalen Weg im ruhigen Tempo. Mittel hat einen Weg mit einem Feld mehr, und er leuchtet schneller auf. Schwer hat zwei Felder mehr und leuchtet sehr schnell auf.',
   'Solo: Wie viele Runden schaffst du? Dein Rekord wird gespeichert.',
   'Mehrere Spieler: Ihr seid abwechselnd dran, jeder mit einem eigenen Weg gleicher Länge. Wer als Letzter noch Leben hat, gewinnt.',
 ];
@@ -42,8 +43,8 @@ const RULES = [
 const OPTIONS = [
   { id: 'level', label: 'Schwierigkeit', default: 'easy', choices: [
     { value: 'easy', label: 'Leicht' },
-    { value: 'normal', label: 'Mittel – längere Wege, schneller' },
-    { value: 'hard', label: 'Schwer – noch länger, sehr schnell' },
+    { value: 'normal', label: 'Mittel' },
+    { value: 'hard', label: 'Schwer' },
   ] },
   { id: 'bot', label: 'Computer-Stärke', default: 'normal', choices: [
     { value: 'easy', label: 'Leicht' }, { value: 'normal', label: 'Normal' }, { value: 'hard', label: 'Schwer' },

@@ -24,6 +24,7 @@ const RULES = [
   'Von jeder Farbe gibt es genau 2 Steine. Ein paar liegen schon zu Beginn auf dem Feld (gestrichelter Rand).',
   'Wer beginnt, legt 1 Stein. Danach legt jeder pro Zug 2 Steine in verschiedenen Farben.',
   'Es muss möglich bleiben, alle Paare gleichzeitig zu verbinden: Wege gehen nur gerade (nicht schräg), dürfen nebeneinander laufen, aber kein Feld teilen und haben eine Mindestlänge (beide Steine zählen mit).',
+  'Schwierigkeit: Leicht hat 6 Farben, Wege ab 4 Feldern. Mittel hat 7 Farben, Wege ab 5 Feldern. Schwer hat 9 Farben, Wege ab 5 Feldern.',
   'Glaubst du, dass das nicht mehr geht, rufe vor deinem Zug „Unmöglich!“.',
   'Dann muss der andere es beweisen und alle Wege mit dem Finger zeichnen, auch für Farben, deren Steine noch fehlen. Schafft er es, bekommt er den Punkt, sonst du.',
   'Liegen alle Steine, muss „Unmöglich!“ gerufen werden. Wer eine Runde verliert, beginnt die nächste. Jede Runde hat eine andere Form.',
@@ -31,15 +32,15 @@ const RULES = [
 
 const OPTIONS = [
   { id: 'level', label: 'Schwierigkeit', default: 'easy', choices: [
-    { value: 'easy', label: 'Leicht – 6 Farben, Wege ab 4 Feldern' },
-    { value: 'normal', label: 'Mittel – 7 Farben, Wege ab 5 Feldern' },
-    { value: 'hard', label: 'Schwer – 9 Farben, Wege ab 5 Feldern' },
+    { value: 'easy', label: 'Leicht' },
+    { value: 'normal', label: 'Mittel' },
+    { value: 'hard', label: 'Schwer' },
   ] },
   { id: 'bot', label: 'Computer-Stärke', default: 'normal', choices: [
     { value: 'easy', label: 'Leicht' }, { value: 'normal', label: 'Normal' }, { value: 'hard', label: 'Schwer' },
   ] },
-  { id: 'target', label: 'Gewonnen hat, wer zuerst …', default: '3', choices: [
-    { value: '1', label: '1 Punkt hat' }, { value: '3', label: '3 Punkte hat' }, { value: '5', label: '5 Punkte hat' },
+  { id: 'target', label: 'Punkte zum Sieg', default: '3', choices: [
+    { value: '1', label: '1 Punkt' }, { value: '3', label: '3 Punkte' }, { value: '5', label: '5 Punkte' },
   ] },
 ];
 
@@ -105,7 +106,8 @@ function newRound(s) {
   bindDrawing(s);
   render(
     gameHeader(meta, `Runde ${s.round} · ${s.L.label} · ${name}`),
-    h('div', { class: 'card link-card' }, s.ui.score, s.ui.status, s.ui.palette, s.ui.board, s.ui.actions));
+    h('div', { class: 'card link-card' }, s.ui.score, s.ui.status,
+      h('p', { class: 'muted center link-info' }, `Wege ab ${s.L.min} Feldern`), s.ui.palette, s.ui.board, s.ui.actions));
   startTurn(s, true);
 }
 

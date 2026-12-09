@@ -23,11 +23,12 @@ const BOT_RANDOM = { easy: 0.6, normal: 0.25, hard: 0 };
 const MARK_TEXT = { hit: 'richtig', near: 'kommt vor, aber woanders', miss: 'kommt nicht (öfter) vor' };
 
 const RULES = [
-  'Gesucht ist eine geheime Rechnung, zum Beispiel 12+35=47. Jedes Zeichen steht in einem eigenen Feld.',
+  'Gesucht ist eine geheime Rechnung, zum Beispiel 12+35=47. Jedes Feld ist eine Ziffer, ein Rechenzeichen oder das Gleichheitszeichen, 12+35=47 hat also 8 Felder.',
   'Die gesuchte Rechnung stimmt immer, Punkt vor Strich gilt. Deine Tipps dürfen auch falsch gerechnet sein, um Zeichen auszuprobieren.',
   'Die Reihenfolge zählt: 35+12=47 ist nicht dasselbe wie 12+35=47.',
   'Grün = richtiges Zeichen an der richtigen Stelle. Gold = kommt vor, aber woanders. Grau = kommt nicht (öfter) vor.',
   'Doppelte Zeichen, Beispiel: Gesucht 7+2=9, getippt 2+2=4. Die zweite 2 wird grün, die erste grau, denn es gibt nur eine 2.',
+  'Schwierigkeit: Leicht hat 6 Felder und nur + und −. Normal hat 8 Felder und auch × und ÷. Schwer hat 10 Felder und mindestens 2 Rechenzeichen.',
   '💡 Hinweis: Verrät etwas über deine Rechnung (z. B. ob das Ergebnis gerade ist), aber keine Stelle. Er kostet einen Versuch, höchstens 2 pro Runde.',
   'Solo: Je weniger Versuche und Hinweise, desto mehr Punkte. Dein Rekord wird gespeichert.',
   'Mehrere Spieler: Jeder bekommt eine eigene Rechnung, ihr ratet abwechselnd. Wer seine mit den wenigsten Versuchen findet, holt die Runde – bei Gleichstand alle Besten.',
@@ -35,14 +36,14 @@ const RULES = [
 
 const OPTIONS = [
   { id: 'level', label: 'Schwierigkeit', default: 'easy', choices: [
-    { value: 'easy', label: 'Leicht – 6 Zeichen, nur + und −' },
-    { value: 'normal', label: 'Normal – 8 Zeichen, auch × und ÷' },
-    { value: 'hard', label: 'Schwer – 10 Zeichen, mindestens 2 Rechenzeichen' },
+    { value: 'easy', label: 'Leicht' },
+    { value: 'normal', label: 'Normal' },
+    { value: 'hard', label: 'Schwer' },
   ] },
   { id: 'bot', label: 'Computer-Stärke', default: 'normal', choices: [
     { value: 'easy', label: 'Leicht' }, { value: 'normal', label: 'Normal' }, { value: 'hard', label: 'Schwer' },
   ] },
-  { id: 'rounds', label: 'Runden (Mehrspieler)', default: '3', choices: [
+  { id: 'rounds', label: 'Runden', default: '3', choices: [
     { value: '1', label: '1 Runde' }, { value: '3', label: '3 Runden' }, { value: '5', label: '5 Runden' },
   ] },
 ];

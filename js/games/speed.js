@@ -31,20 +31,21 @@ const COLORS = [['ROT', '#f06a6a'], ['BLAU', '#5aa9e6'], ['GRÜN', '#3ccf8e'], [
 const RULES = [
   'Eine Aufgabe erscheint für beide gleichzeitig. Wer zuerst richtig tippt, bekommt den Punkt.',
   'Wer falsch tippt, muss bei dieser Aufgabe aussetzen.',
-  'Aufgaben: Punkt-vor-Strich-Rechnen, fehlende Zahl finden, Rechnungen vergleichen, volle Kreise zählen, Zahlenreihe fortsetzen und Farbe oder Wort erkennen (genau lesen!).',
+  'Aufgaben: Rechnen mit Punkt vor Strich, fehlende Zahl finden, Rechnungen vergleichen, Zahl oder Wort finden das nicht passt, volle Formen zählen, Zahlenreihe fortsetzen und Farbe oder Wort erkennen (genau lesen!).',
   'Alle 3 Runden wird es schwerer.',
+  'Schwierigkeit: Leicht beginnt mit einfachen Aufgaben und 3 Antworten. Mittel beginnt mit schwereren Aufgaben, ebenfalls mit 3 Antworten. Schwer beginnt noch schwerer und hat 4 Antworten.',
   'Zu zweit: Legt das Handy zwischen euch. Die obere Hälfte steht für den Gegenüber richtig herum.',
 ];
 
 const OPTIONS = [
   { id: 'level', label: 'Schwierigkeit', default: 'easy', choices: [
-    { value: 'easy', label: 'Leicht' }, { value: 'normal', label: 'Mittel' }, { value: 'hard', label: 'Schwer – 4 Antworten' },
+    { value: 'easy', label: 'Leicht' }, { value: 'normal', label: 'Mittel' }, { value: 'hard', label: 'Schwer' },
   ] },
   { id: 'bot', label: 'Computer-Stärke', default: 'normal', choices: [
     { value: 'easy', label: 'Leicht' }, { value: 'normal', label: 'Normal' }, { value: 'hard', label: 'Schwer' },
   ] },
-  { id: 'target', label: 'Gewonnen hat, wer zuerst …', default: '7', choices: [
-    { value: '5', label: '5 Punkte hat' }, { value: '7', label: '7 Punkte hat' }, { value: '10', label: '10 Punkte hat' },
+  { id: 'target', label: 'Punkte zum Sieg', default: '7', choices: [
+    { value: '5', label: '5 Punkte' }, { value: '7', label: '7 Punkte' }, { value: '10', label: '10 Punkte' },
   ] },
 ];
 
@@ -63,6 +64,8 @@ function near(right, count, spread) {
   return shuffle([...set]);
 }
 
+let lastShape = '';
+
 export const TASKS = {
   // Punkt vor Strich: immer mindestens zwei Rechenschritte
   calc(step, count) {
@@ -76,6 +79,12 @@ export const TASKS = {
     ];
     if (step >= 1) forms.push([`${a} × ${b} − ${Math.min(c, a * b)}`, a * b - Math.min(c, a * b)], [`(${c} + ${a}) × ${d}`, (c + a) * d]);
     if (step >= 3) forms.push([`${a} × ${b} + ${c % 9 + 2} × ${d}`, a * b + (c % 9 + 2) * d]);
+    if (step >= 1) {
+      const q = randInt(2, 6);
+      const r = randInt(3, 9 + step);
+      forms.push([`${q * r} ÷ ${q} + ${c}`, r + c], [`${c} + ${q * r} ÷ ${q}`, c + r]);
+    }
+    if (step >= 2 && a * b + c > d) forms.push([`${c} + ${a} × ${b} − ${d}`, c + a * b - d]);
     const [text, right] = pick(forms);
     return { title: 'Rechne', text, options: near(right, count, 6), right };
   },
@@ -85,7 +94,12 @@ export const TASKS = {
     const x = randInt(3, 9 + step);
     const c = randInt(4, 15 + step * 5);
     const minus = step >= 2 && Math.random() < 0.5 && a * x > c;
-    const text = minus ? `${a} × ? − ${c} = ${a * x - c}` : `${a} × ? + ${c} = ${a * x + c}`;
+    const forms = [
+      minus ? `${a} × ? − ${c} = ${a * x - c}` : `${a} × ? + ${c} = ${a * x + c}`,
+      `? + ${a} × ${c % 5 + 2} = ${x + a * (c % 5 + 2)}`,
+      `${c} + ? × ${a} = ${c + x * a}`,
+    ];
+    const text = pick(forms);
     return { title: 'Welche Zahl fehlt?', text, options: near(x, count, 3), right: x };
   },
   // Mehrere ähnliche Rechnungen: welche ist am größten bzw. kleinsten?
@@ -108,13 +122,45 @@ export const TASKS = {
       text: '', options: [...found.keys()], right: [...found].find(([, v]) => v === wanted)[0],
     };
   },
-  // Nur die vollen Kreise zählen, dazwischen sehen viele Zeichen ähnlich aus
+  // Welche Zahl passt nicht zu den anderen?
+  odd(step, count) {
+    const kinds = ['parity', 'multiple'];
+    if (step >= 2) kinds.push('square');
+    const kind = pick(kinds);
+    const same = new Set();
+    let outlier;
+    if (kind === 'parity') {
+      const even = Math.random() < 0.5;
+      while (same.size < count - 1) same.add(randInt(2, 30 + step * 15) * 2 + (even ? 0 : 1));
+      do { outlier = randInt(2, 30 + step * 15) * 2 + (even ? 1 : 0); } while (same.has(outlier));
+      return { title: even ? 'Welche Zahl ist ungerade?' : 'Welche Zahl ist gerade?', text: '', options: shuffle([...same, outlier]), right: outlier };
+    }
+    if (kind === 'multiple') {
+      const k = randInt(3, 6 + step);
+      while (same.size < count - 1) same.add(k * randInt(2, 9 + step * 3));
+      do { outlier = k * randInt(2, 9 + step * 3) + randInt(1, k - 1); } while (same.has(outlier));
+      return { title: `Welche Zahl gehört nicht zur ${k}er-Reihe?`, text: '', options: shuffle([...same, outlier]), right: outlier };
+    }
+    while (same.size < count - 1) same.add(randInt(3, 12 + step) ** 2);
+    do { outlier = randInt(10, 150); } while (same.has(outlier) || Number.isInteger(Math.sqrt(outlier)));
+    return { title: 'Welche Zahl ist keine Quadratzahl?', text: '', options: shuffle([...same, outlier]), right: outlier };
+  },
+  // Nur die vollen Formen zählen, dazwischen sehen viele Zeichen ähnlich aus
   circles(step, count) {
-    const others = ['○', '◉', '■', '◆'].slice(0, 2 + Math.min(2, step));
+    const sets = [
+      ['●', 'Kreise', ['○', '◉', '■', '◆']],
+      ['■', 'Quadrate', ['□', '▣', '●', '◆']],
+      ['◆', 'Rauten', ['◇', '◈', '■', '●']],
+      ['▲', 'Dreiecke', ['△', '▽', '■', '●']],
+    ];
+    // Nie zweimal dieselbe Form hintereinander
+    const [shape, name, decoys] = pick(sets.filter((x) => x[0] !== lastShape));
+    lastShape = shape;
+    const others = decoys.slice(0, 2 + Math.min(2, step));
     const total = 18 + step * 5;
     const right = randInt(6, 9 + step * 2);
-    const list = shuffle([...Array(right).fill('●'), ...Array.from({ length: total - right }, () => pick(others))]);
-    return { title: 'Wie viele volle Kreise ●?', text: list.join(' '), small: true, options: near(right, count, 2), right };
+    const list = shuffle([...Array(right).fill(shape), ...Array.from({ length: total - right }, () => pick(others))]);
+    return { title: `Wie viele volle ${name} ${shape}?`, text: list.join(' '), small: true, options: near(right, count, 2), right };
   },
   series(step, count) {
     const from = randInt(2, 12 + step * 4);
@@ -139,6 +185,22 @@ export const TASKS = {
     const list = pick(patterns)();
     const right = list.pop();
     return { title: 'Wie geht es weiter?', text: `${list.join(', ')}, ?`, options: near(right, count, 5), right };
+  },
+  // Welches Wort gehört nicht zu den anderen?
+  words(step, count) {
+    const groups = [
+      ['Hund', 'Katze', 'Pferd', 'Kuh', 'Schaf', 'Hase', 'Fuchs', 'Maus'],
+      ['Apfel', 'Birne', 'Kirsche', 'Pflaume', 'Banane', 'Traube', 'Melone'],
+      ['Tisch', 'Stuhl', 'Sofa', 'Schrank', 'Bett', 'Regal', 'Lampe'],
+      ['Auto', 'Bus', 'Zug', 'Fahrrad', 'Schiff', 'Flugzeug', 'Roller'],
+      ['Hand', 'Fuß', 'Kopf', 'Arm', 'Bein', 'Nase', 'Knie'],
+      ['Rose', 'Tulpe', 'Nelke', 'Lilie', 'Veilchen', 'Sonnenblume'],
+      ['Gabel', 'Messer', 'Löffel', 'Teller', 'Tasse', 'Topf'],
+      ['Mars', 'Venus', 'Erde', 'Jupiter', 'Saturn', 'Merkur'],
+    ];
+    const [main, other] = shuffle(groups);
+    const right = pick(other);
+    return { title: 'Welches Wort passt nicht?', text: '', options: shuffle([...shuffle(main).slice(0, count - 1), right]), right };
   },
   // Mal zählt die Schriftfarbe, mal das Wort – und die Knöpfe sind absichtlich irreführend gefärbt
   color(step, count) {
