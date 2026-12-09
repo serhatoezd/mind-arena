@@ -6,7 +6,6 @@ import * as link from './games/link.js';
 import * as path from './games/path.js';
 import * as speed from './games/speed.js';
 
-// Zahlen-Bluff, Auktion und Code-Knacker (js/games/) sind ausgeblendet, bis sie überarbeitet sind
 const games = [poker, math, link, path, speed];
 
 function home() {
